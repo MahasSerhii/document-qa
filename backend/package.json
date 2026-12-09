@@ -26,7 +26,7 @@
     "@e965/xlsx": "^0.20.3",
     "@fastify/cors": "^11.0.0",
     "@fastify/helmet": "^13.0.0",
-    "@fastify/multipart": "^9.0.0",
+    "@fastify/multipart": "^10.1.9",
     "@fastify/static": "^10.1.12",
     "@nestjs/common": "^11.1.0",
     "@nestjs/core": "^11.1.0",

@@ -353,15 +353,15 @@
     path-to-regexp "^9.0.0"
     reusify "^1.0.4"
 
-"@fastify/multipart@^9.0.0":
-  version "9.4.0"
-  resolved "https://registry.yarnpkg.com/@fastify/multipart/-/multipart-9.4.0.tgz#be50e7d12d989cb42b835a5e46e08b40ab5b0728"
-  integrity sha512-Z404bzZeLSXTBmp/trCBuoVFX28pM7rhv849Q5TsbTFZHuk1lc4QjQITTPK92DKVpXmNtJXeHSSc7GYvqFpxAQ==
+"@fastify/multipart@^10.1.9":
+  version "10.1.9"
+  resolved "https://registry.yarnpkg.com/@fastify/multipart/-/multipart-10.1.9.tgz#0368e3119c08e275a396c000e658de7ac526f175"
+  integrity sha512-zAQfAo9m9e6uENaPsYuNgcNptxn9DgQnASZXgNK9gQwJVP6IdV2rBGPLc6Y8SSAYWoWoCFhya5OajO8QD5fKOQ==
   dependencies:
     "@fastify/busboy" "^3.0.0"
     "@fastify/deepmerge" "^3.0.0"
     "@fastify/error" "^4.0.0"
-    fastify-plugin "^5.0.0"
+    fastify-plugin "^6.0.0"
     secure-json-parse "^4.0.0"
 
 "@fastify/proxy-addr@^5.0.0":
