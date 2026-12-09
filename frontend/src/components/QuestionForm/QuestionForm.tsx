@@ -2,7 +2,7 @@
 
 import type { ChatRequest } from '@generated/api/requests/chat.request'
 import type { ModelOptions } from '@generated/openapi'
-import { Show, STACK_TIGHT, TEXT_ERROR, Textarea } from '@ui'
+import { Show, STACK_TIGHT, TEXT_ERROR, Textarea } from '@design-system'
 
 import { ModelSwitcher } from '@components/ModelSwitcher/ModelSwitcher'
 import { useI18n } from '@contexts/I18nContext'

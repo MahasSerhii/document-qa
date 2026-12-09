@@ -112,7 +112,7 @@ Open **http://127.0.0.1:3000**. The first-run guide opens by itself.
 ## 8. Try it
 
 1. Ask the built-in "About this demo" document: _What is this app for?_
-2. Upload a PDF, DOCX, TXT, MD, CSV, Excel or image file (up to 10 MB), wait for **Ready**, and ask about it.
+2. Upload a PDF, DOCX, TXT, MD, Excel or image file (up to 10 MB), wait for **Ready**, and ask about it.
 3. Open the **Models** menu next to the question box. With Ollama your models are listed under Local.
 
 ## 9. Stop and start again

@@ -16,7 +16,6 @@ export default defineConfig({
       '@hooks': alias('hooks'),
       '@locales': alias('locales'),
       '@requests': alias('requests'),
-      '@ui': alias('ui'),
       '@utils': alias('utils'),
     },
   },

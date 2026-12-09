@@ -1,6 +1,6 @@
 'use client'
 
-import { Badge, BadgeVariant, ROW_BETWEEN, TEXT_LABEL } from '@ui'
+import { Badge, BadgeVariant, ROW_BETWEEN, TEXT_LABEL } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 

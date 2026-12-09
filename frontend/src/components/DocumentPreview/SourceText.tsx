@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from 'react'
 
-import { cn } from '@ui'
+import { cn } from '@design-system'
 
 import {
   gutterWidthClass,

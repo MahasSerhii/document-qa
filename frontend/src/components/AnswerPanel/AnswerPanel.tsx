@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 
 import { AnswerOutcome } from '@generated/constants/api.enums'
-import { Hide, Show, STACK, TEXT_BODY, TypingDots } from '@ui'
+import { Hide, Show, STACK, TEXT_BODY, TypingDots } from '@design-system'
 
 import { CitationChip } from '@components/CitationList/CitationChip'
 import { CitationList } from '@components/CitationList/CitationList'

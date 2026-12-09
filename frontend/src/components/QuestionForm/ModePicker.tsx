@@ -3,7 +3,7 @@
 import type { UseFormRegisterReturn } from 'react-hook-form'
 
 import { RetrievalMode } from '@generated/constants/api.enums'
-import { InfoPopover, PopoverPlacement, Select } from '@ui'
+import { InfoPopover, PopoverPlacement, Select } from '@design-system'
 
 import { MODE_LABELS } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'

@@ -21,6 +21,7 @@
       "@components/*": ["src/components/*"],
       "@constants/*": ["src/constants/*"],
       "@contexts/*": ["src/contexts/*"],
+      "@design-system": ["src/design-system"],
       "@design-system/*": ["src/design-system/*"],
       "@app-types/*": ["src/types/*"],
       "@generated/*": ["src/generated/*"],
@@ -28,8 +29,6 @@
       "@locales": ["src/locales"],
       "@locales/*": ["src/locales/*"],
       "@requests/*": ["src/requests/*"],
-      "@ui": ["src/ui"],
-      "@ui/*": ["src/ui/*"],
       "@utils/*": ["src/utils/*"]
     }
   },

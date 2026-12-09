@@ -3,7 +3,7 @@
 import { useCallback, type ChangeEvent } from 'react'
 
 import { Locale } from '@generated/constants/api.enums'
-import { Select } from '@ui'
+import { Select } from '@design-system'
 
 import { LOCALE_LABELS } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'

@@ -1,6 +1,6 @@
 'use client'
 
-import { Modal, ModalSize, STACK, STACK_TIGHT, TEXT_BODY } from '@ui'
+import { Modal, ModalSize, STACK, STACK_TIGHT, TEXT_BODY } from '@design-system'
 
 import { FEEDBACK_EMAIL } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'

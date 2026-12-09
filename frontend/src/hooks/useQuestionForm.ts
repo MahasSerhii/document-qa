@@ -8,7 +8,7 @@ import {
   type ChatRequestInput,
 } from '@generated/api/requests/chat.request'
 import { RetrievalMode } from '@generated/constants/api.enums'
-import type { DictationStatusText } from '@ui'
+import type { DictationStatusText } from '@design-system'
 
 const ENTER_KEY = 'Enter'
 

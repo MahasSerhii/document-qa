@@ -15,7 +15,7 @@ import {
   Textarea,
   TEXT_BODY,
   TEXT_MUTED,
-} from '@ui'
+} from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { FEEDBACK_COMMENT } from '@design-system/styles/feedback.styles'

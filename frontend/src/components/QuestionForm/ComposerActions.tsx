@@ -12,7 +12,7 @@ import {
   StopIcon,
   type DictationLabels,
   type DictationStatusText,
-} from '@ui'
+} from '@design-system'
 
 import { SPEECH_LANGUAGES } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'

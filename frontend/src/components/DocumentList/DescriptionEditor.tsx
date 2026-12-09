@@ -10,7 +10,15 @@ import {
 } from 'react'
 
 import { DOCUMENT_DESCRIPTION_MAX_LENGTH } from '@generated/constants/api.constants'
-import { Button, ButtonSize, ButtonVariant, ROW, STACK_TIGHT, TEXT_MUTED, Textarea } from '@ui'
+import {
+  Button,
+  ButtonSize,
+  ButtonVariant,
+  ROW,
+  STACK_TIGHT,
+  TEXT_MUTED,
+  Textarea,
+} from '@design-system'
 
 import { ErrorNotice } from '@components/ErrorNotice/ErrorNotice'
 import { useI18n } from '@contexts/I18nContext'

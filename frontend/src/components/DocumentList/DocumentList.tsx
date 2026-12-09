@@ -1,7 +1,7 @@
 'use client'
 
 import type { DocumentDto } from '@generated/openapi'
-import { Show, TEXT_MUTED } from '@ui'
+import { Show, TEXT_MUTED } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { LIST_RESET } from '@design-system/styles/app.styles'

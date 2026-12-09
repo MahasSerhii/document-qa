@@ -16,7 +16,7 @@ import {
   STACK_TIGHT,
   TEXT_HEADING,
   TEXT_MUTED,
-} from '@ui'
+} from '@design-system'
 
 import { useDocumentPreview } from '@contexts/DocumentPreviewContext'
 import { useI18n } from '@contexts/I18nContext'

@@ -1,4 +1,4 @@
-import { Badge, BadgeVariant } from '@ui'
+import { Badge, BadgeVariant } from '@design-system'
 
 import { CITATION_CHIP } from '@design-system/styles/app.styles'
 

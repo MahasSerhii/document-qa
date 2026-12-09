@@ -93,9 +93,9 @@ export const en = {
   'welcome.models': 'Set up a model',
   'welcome.start': 'Got it',
   'welcome.skip': "Don't show this again",
-  'welcome.ollama.title': 'Install free local models (Ollama)',
+  'welcome.ollama.title': 'Optional: install free local models (Ollama)',
   'welcome.ollama.intro':
-    'Ollama runs the models on your computer, so nothing leaves it. You need about 6 GB of disk and 8 GB of RAM.',
+    'Ollama is optional: skip this if you use OpenAI, Claude or the offline mode. Ollama runs the models on your computer, so nothing leaves it. You need about 6 GB of disk and 8 GB of RAM.',
   'welcome.ollama.mac.title': 'Mac',
   'welcome.ollama.mac.body': 'Download the app and open it, or use Homebrew in the Terminal.',
   'welcome.ollama.windows.title': 'Windows',

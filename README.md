@@ -126,7 +126,7 @@ The first start installs the frontend packages, which takes a minute. Then open 
 ### 6. Try it
 
 1. The list on the left already holds the built-in "About this demo" document. Ask: _What is this app for?_
-2. Upload your own file (PDF, scanned PDF or image, DOCX, TXT, MD, CSV or Excel, up to 10 MB) or paste a public web address, and wait until its status says **Ready**.
+2. Upload your own file (PDF, scanned PDF or image, DOCX, TXT, MD or Excel, up to 10 MB) or paste a public web address, and wait until its status says **Ready**.
 3. Ask a question about it. Click a number in the answer to open the exact passage the answer is based on.
 
 ### 7. Stop and start again

@@ -1,4 +1,4 @@
-import { STACK_TIGHT } from '@ui'
+import { STACK_TIGHT } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import {

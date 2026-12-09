@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react'
 
 import type { ChatRequest } from '@generated/api/requests/chat.request'
 import type { ModelOptions } from '@generated/openapi'
-import { CARD_FIT, Card, Show } from '@ui'
+import { CARD_FIT, Card, Show } from '@design-system'
 
 import { ChatThread } from '@components/ChatThread/ChatThread'
 import { NewChatButton } from '@components/NewChatButton/NewChatButton'

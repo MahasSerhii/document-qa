@@ -16,7 +16,7 @@ import {
   Show,
   Switch,
   TrashIcon,
-} from '@ui'
+} from '@design-system'
 
 import { STATUS_BADGES } from '@constants/app.constants'
 import { useDocumentPreview } from '@contexts/DocumentPreviewContext'

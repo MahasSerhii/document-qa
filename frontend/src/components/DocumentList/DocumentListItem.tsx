@@ -3,7 +3,16 @@
 import { useCallback, useState } from 'react'
 
 import type { DocumentDto } from '@generated/openapi'
-import { Badge, BadgeVariant, ROW, ROW_BETWEEN, Show, TEXT_ERROR, TEXT_MUTED, cn } from '@ui'
+import {
+  Badge,
+  BadgeVariant,
+  ROW,
+  ROW_BETWEEN,
+  Show,
+  TEXT_ERROR,
+  TEXT_MUTED,
+  cn,
+} from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import {

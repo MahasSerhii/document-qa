@@ -11,7 +11,7 @@ import {
   ROW_BETWEEN_WRAP,
   TEXT_MUTED,
   TEXT_PAGE_TITLE,
-} from '@ui'
+} from '@design-system'
 
 import { LanguageSwitch } from '@components/LanguageSwitch/LanguageSwitch'
 import { BOOK_MEETING_URL } from '@constants/app.constants'

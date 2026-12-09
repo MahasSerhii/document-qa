@@ -14,7 +14,7 @@ import {
   Show,
   STACK,
   TEXT_MUTED,
-} from '@ui'
+} from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import type { LlmSettings } from '@app-types/settings.types'

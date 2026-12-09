@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { ChatRequest } from '@generated/api/requests/chat.request'
-import { Hide, Show } from '@ui'
+import { Hide, Show } from '@design-system'
 
 import { AnswerPanel } from '@components/AnswerPanel/AnswerPanel'
 import { useI18n } from '@contexts/I18nContext'

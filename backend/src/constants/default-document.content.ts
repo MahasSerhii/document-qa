@@ -13,8 +13,8 @@ Document Q&A is a portfolio project that answers questions using only the docume
 You can ask this document anything about the app itself: the tech stack, the features, how a question is answered, why a technology was chosen, the advantages, the limits, privacy, cost control or how to run it.
 
 ## How a question is answered
-1. Upload or paste: a PDF, Word, Excel, Markdown or text file, or the address of a public web page, is accepted at once and gets the status Pending.
-2. Ingestion runs in a background queue: the text is extracted, split into passages (chunks of about ${CHUNK_CHARACTERS} characters with a small overlap), emails and phone numbers are masked, and each passage gets an embedding (a list of numbers that captures its meaning). The full text is kept so the document can be previewed.
+1. Upload or paste: a PDF (also a scanned one), an image (PNG, JPG or WebP), a Word, Excel, Markdown or text file, or the address of a public web page, is accepted at once and gets the status Pending.
+2. Ingestion runs in a background queue: the text is extracted (pages without a text layer and images are read with Tesseract OCR), split into passages (chunks of about ${CHUNK_CHARACTERS} characters with a small overlap), emails and phone numbers are masked, and each passage gets an embedding (a list of numbers that captures its meaning). The full text is kept so the document can be previewed.
 3. Search: your question is matched against the passages by keywords, by meaning (vectors) or by both (hybrid, the default).
 4. Guard: if no passage is similar enough, the app refuses without calling the model at all.
 5. Answer: the best passages are sent to the model with strict rules (use only these passages, cite them as [1], [2], reply NOT_FOUND if the answer is missing). The answer streams word by word.
@@ -22,22 +22,23 @@ You can ask this document anything about the app itself: the tech stack, the fea
 
 ## Tech stack
 Frontend: Next.js 15 (App Router) and React 19, TypeScript in strict mode, Tailwind CSS 4, React Hook Form with Zod validation, Storybook 9 for the components, Vitest and Testing Library for tests.
-Backend: NestJS 11 on the Fastify adapter, TypeScript, Zod for request validation, Swagger (OpenAPI) generated from the same schemas, Pino logging, an ingestion queue stored in PostgreSQL.
-Data: PostgreSQL 16 with the pgvector extension. One database holds documents, passages, vectors, usage and evaluation runs. Queries are plain parameterised SQL through the pg driver, with one schema file.
+Backend: NestJS 11 on the Fastify adapter, TypeScript, Zod for request validation, Swagger (OpenAPI) generated from the same schemas, Pino logging, yarn as the package manager.
+Data: PostgreSQL 16 with the pgvector extension is the only data service. One database holds documents, passages, vectors, usage, the ingestion queue and the conversation memory. There is no Redis. Queries are plain parameterised SQL through the pg driver, with one schema file.
 AI: the Vercel AI SDK (version 5) talks to OpenAI, Anthropic (Claude), Ollama for local models, or any OpenAI-compatible service. A built-in offline "fake" provider lets the whole app run without any key.
-Documents: pdf-parse for PDF, mammoth for Word, a spreadsheet parser for XLS and XLSX (up to ${SPREADSHEET_MAX_ROWS} rows), a Markdown and text reader, and a safe web page fetcher.
-API contract: the backend owns the Zod schemas and enums, and one command generates the frontend types from its OpenAPI document. The frontend has its own small UI kit (buttons, fields, modal, toasts, switches) and translations. The parts are separate folders: backend, frontend and parser.
-Quality: ESLint, Prettier, unit tests for the backend, the frontend and the parser, a code-review scanner, and an ADR (architecture decision record) for each major decision.
+Documents: a small Python service (FastAPI and PyMuPDF) reads PDFs and images, and runs Tesseract OCR in English, Ukrainian, Czech and German on pages that have no text layer; mammoth reads Word, a spreadsheet parser reads XLS and XLSX (up to ${SPREADSHEET_MAX_ROWS} rows), a Markdown and text reader and a safe web page fetcher complete the set. Without the Python service the backend falls back to pdf-parse for text PDFs.
+API contract: the backend owns the Zod schemas and enums, and one command generates the frontend types from its OpenAPI document. The frontend has its own design system (one folder per component, each with a Storybook story) and translations. The parts are separate folders: backend (yarn), frontend (npm) and parser (Python).
+Quality: ESLint, Prettier, unit tests for the backend, the frontend and the parser (a test for every utility function is enforced), tests of the SQL against an in-memory PostgreSQL, a code-review scanner, and an ADR (architecture decision record) for each major decision.
 
 ## Features
-- Upload PDF, DOCX, XLS, XLSX, Markdown and text files up to 10 MB, or add a public web page by address.
+- Upload PDF, scanned PDF, images (PNG, JPG, WebP), DOCX, XLS, XLSX, Markdown and text files up to 10 MB, or add a public web page by address. Text in scans and images is recognised with Tesseract OCR.
 - Streamed answers with numbered citations and a stop button.
 - Preview of the whole document with numbered lines and the cited passage highlighted; web pages link to the original page.
 - Three retrieval modes: keyword, vector and hybrid.
-- Choose the model per question: server default, local Ollama models, ChatGPT, Claude or any OpenAI-compatible service with your own key.
+- Choose the model per question: server default, local Ollama models, ChatGPT, Claude or any OpenAI-compatible service with your own key. After you enter a key, the app asks the provider which models that key can use, so the list is always real and current.
+- A first-run guide with a skip option, and a Quick guide button in the header, explain the setup, including how to install Ollama and its models on Mac and Windows.
 - Switch each document on or off as a source of answers, add a short description, search the list.
 - Chat view with an editable latest question, dictation by microphone, and four languages: English, Ukrainian, Czech and German.
-- Cost and abuse controls: usage log, monthly budget, document and file limits, input limits and a kill switch.
+- Cost and abuse controls: usage log, monthly budget, document and file limits (size, pages, extracted text, unpacked size), input limits and a kill switch. Clear error messages appear as toasts, for example when the document limit is reached.
 - Privacy: emails and phone numbers are masked before text reaches a model.
 
 ## Why these choices
@@ -46,13 +47,15 @@ Citations built from stored passages: the model only supplies the numbers. Every
 Refusal in two layers: retrieval-score thresholds stop weak matches before the model is called (cheaper and safer), and a prompt rule makes the model reply NOT_FOUND when the passages do not contain the answer.
 PostgreSQL with pgvector: one database for relational data, full-text search and vectors means one thing to run, back up and secure instead of a separate vector database.
 Plain SQL instead of Prisma: nearly every query is a vector or full-text query, which an ORM would run as raw SQL anyway. The few remaining queries are small, and every one lives in a repository file, so an ORM can replace them later without touching services.
-Ingestion in a queue: uploads return at once and a worker does the slow work, so a large PDF or a slow web page never blocks the API, and the page shows progress by polling. Uploaded files are deleted right after processing.
+Ingestion in a queue: uploads return at once and a worker does the slow work, so a large PDF or a slow web page never blocks the API, and the page shows progress by polling. The queue is a PostgreSQL table claimed with FOR UPDATE SKIP LOCKED, so no extra service is needed. Uploaded files are deleted right after processing.
+One database for everything: the queue and the conversation memory used to need Redis. Moving them into PostgreSQL removed a service to install and start, and everything stays in one place that is backed up and reset together.
+Tesseract OCR in a Python service: scanned PDFs and photos of documents are common, and PyMuPDF with Tesseract reads them locally in four languages, so no file is sent to an outside OCR service. Pages that already have a text layer skip OCR, which keeps ingestion fast.
 Safe web page fetching: robots.txt is respected, private and local addresses are blocked at connection time (protection against server-side request forgery), redirects, size and time are capped.
 NestJS with Fastify: a modular structure with dependency injection that stays readable as the app grows, on a fast HTTP layer with first-class streaming for answers.
 Next.js and Tailwind: a mainstream, well-supported frontend stack; Tailwind plus component variants keep styles consistent and avoid near-duplicate components.
 Zod schemas owned by the backend: one definition validates requests, generates the API documentation and, through generated files, gives the frontend its types, so the two sides cannot drift apart.
 Vercel AI SDK: one small interface for many model providers, which makes the model a setting and not a rewrite.
-Your own key stays in your browser: it is sent only with your own questions, never stored or logged by the server, and calls made with it do not use the demo budget.
+Your own key stays in your browser tab: it is kept in session storage, so it is forgotten when the tab closes. It is sent only with your own questions and with the request that lists your models, is never stored or logged by the server, and calls made with it do not use the demo budget.
 
 ## Advantages
 - Verifiable: every claim has a numbered source that opens at the exact passage.
@@ -64,7 +67,7 @@ Your own key stays in your browser: it is sent only with your own questions, nev
 
 ## Limits and honest notes
 - There are no user accounts, so the limits (number of documents, size of files) are shared by everyone using the same server.
-- A preview shows the text extracted from a file, not its original layout. Scanned PDFs without a text layer have nothing to extract.
+- A preview shows the text extracted from a file, not its original layout. OCR can misread blurry scans or handwriting, and it makes scanned documents slower to process.
 - Answer quality depends on the chosen model and on the documents. Small local models can be less accurate than hosted ones.
 - Switching the embedding model changes the size of the vectors, so documents must be uploaded again.
 - There are no measured accuracy numbers yet; the app is a demo of the technique, so check the cited sources.
@@ -80,13 +83,18 @@ Your own key stays in your browser: it is sent only with your own questions, nev
 Before answering, the app looks up the most relevant passages. Keyword mode finds your exact words and is best for names, codes and numbers. Vector mode finds passages with a similar meaning even if the words differ. Hybrid mode combines both and is the default because it is usually the most accurate.
 
 ## Context size and conversation memory
-Each answer is built from two kinds of context. First, the six most relevant passages of your documents (about ${CHUNK_CHARACTERS} characters each, roughly 1,500 tokens in total). Second, the latest 5 messages of the conversation, questions and answers together, so a follow-up such as "and how much does it cost?" is understood. In total a prompt is usually well under 4,000 tokens, which every supported model can read. Both numbers are server settings: RETRIEVAL_TOP_K sets the number of passages and CONTEXT_MESSAGES sets the number of remembered messages (0 turns the memory off, 20 is the maximum). Your browser gets an anonymous id on the first visit (stored in local storage, no sign-in), and the server keeps your conversation in Redis under that id, so a reload brings it back. Redis deletes it automatically 24 hours after your last message (CHAT_HISTORY_TTL_HOURS), and the New chat button erases it at once. A question that was refused adds no answer to the memory. Facts always come from the passages, never from the remembered messages.
+Each answer is built from two kinds of context. First, the six most relevant passages of your documents (about ${CHUNK_CHARACTERS} characters each, roughly 1,500 tokens in total). Second, the latest 5 messages of the conversation, questions and answers together, so a follow-up such as "and how much does it cost?" is understood. In total a prompt is usually well under 4,000 tokens, which every supported model can read. Both numbers are server settings: RETRIEVAL_TOP_K sets the number of passages and CONTEXT_MESSAGES sets the number of remembered messages (0 turns the memory off, 20 is the maximum). Your browser gets an anonymous id on the first visit (stored in local storage, no sign-in), and the server keeps your conversation in PostgreSQL under that id, so a reload brings it back. A background job removes it 24 hours after your last message (CHAT_HISTORY_TTL_HOURS), and the New chat button erases it at once. A question that was refused adds no answer to the memory. Facts always come from the passages, never from the remembered messages.
 
 ## Choosing the model
-The model under the question box decides who writes the answer. The server default needs nothing from you. Local models run on the computer where the server runs, through Ollama. ChatGPT, Claude and any OpenAI-compatible service need your own API key, which stays in your browser and is never stored by the server. Searching your documents always uses the server's own embedding model, whichever answer model you pick.
+The model under the question box decides who writes the answer. The server default needs nothing from you. Local models run on the computer where the server runs, through Ollama. ChatGPT, Claude and any OpenAI-compatible service need your own API key, which stays in your browser tab and is never stored by the server. Once the key is entered, the list of models comes from the provider itself. Searching your documents always uses the server's own embedding model, whichever answer model you pick.
 
 ## Privacy and limits
-Emails and phone numbers found in documents are masked before text is sent to a model. Uploaded files are deleted right after they are processed; the extracted text stays in the database until the document is deleted. By default a document can be up to 10 MB, a question up to 500 characters, up to 20 documents can be stored. A monthly budget protects the server model from running up costs. The app is meant to run on your own computer: your documents, questions and conversations stay in your local database. The only thing that ever leaves is feedback, and only when you press Submit in the feedback window, which opens an email to the author with your text ready to send. This document is built in: it cannot be deleted or given a description, but you can switch it off.
+Emails and phone numbers found in documents are masked before text is sent to a model. Uploaded files are deleted right after they are processed; the extracted text stays in the database until the document is deleted. By default a file can be up to 10 MB, 300 pages and about one million characters of text (Word and Excel files may unpack to at most 50 MB), a question up to 500 characters, and a visitor can store up to 20 documents for 7 days. A monthly budget protects the server model from running up costs. The app is meant to run on your own computer, and the server listens only on that computer's own address (127.0.0.1): your documents, questions and conversations stay in your local database. The only thing that ever leaves is feedback, and only when you press Submit in the feedback window, which opens an email to the author with your text ready to send. This document is built in: it cannot be deleted or given a description, but you can switch it off.
+
+## How to run it
+1. Install Node.js, Git, Docker Desktop and yarn 1 (the backend uses yarn, the frontend npm). On Windows, a step-by-step PowerShell guide is in the docs folder.
+2. Choose the AI setup with one command: offline (nothing to download), Ollama (free local models, about 6 GB) or OpenAI (your key).
+3. Start the backend with make dev (it starts PostgreSQL and the OCR parser in Docker), then the frontend with npm run dev, and open http://127.0.0.1:3000.
 
 ## Questions to try
 - What technologies does this app use, and why?
@@ -95,5 +103,7 @@ Emails and phone numbers found in documents are masked before text is sent to a 
 - What happens when the documents do not contain the answer?
 - Which file types are supported and what are the limits?
 - How is my data protected, and where is my API key stored?
+- Why is there no Redis, and how does OCR work?
+- How do I run it on Windows?
 - What are the limitations of this demo?
 `

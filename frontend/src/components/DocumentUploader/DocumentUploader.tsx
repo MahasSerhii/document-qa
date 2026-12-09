@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, type ChangeEvent } from 'react'
 
-import { Button, ButtonVariant, STACK_TIGHT, TEXT_MUTED, UploadIcon } from '@ui'
+import { Button, ButtonVariant, STACK_TIGHT, TEXT_MUTED, UploadIcon } from '@design-system'
 
 import { FILE_ACCEPT } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'
