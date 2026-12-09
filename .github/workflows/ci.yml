@@ -55,7 +55,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: astral-sh/setup-uv@v5
-      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ukr tesseract-ocr-ces tesseract-ocr-deu
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ukr tesseract-ocr-ces tesseract-ocr-deu fonts-dejavu-core
       - run: uv sync --frozen
       - run: uv run ruff check parser && uv run ruff format --check parser && uv run mypy parser/main.py && uv run pytest -q
 

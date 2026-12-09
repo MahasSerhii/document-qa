@@ -557,3 +557,8 @@ Run from the project root unless a folder is named. Backend uses yarn 1, fronten
 - "About this demo" now covers: Usage button, tiktoken and the token budget, per-language keyword search, the citation support check, golden-question evaluation, the optional separate worker, Quick guide on the button, and honest limits (keyword-only evaluation, estimated tokens, word-overlap citations). Its evidence phrases are used by the golden test, so keep them when you edit it.
 - Not done on purpose: `npx knip` (would download and run an extra tool); the unused-export scan was a plain script instead.
 
+## Bug: Czech and Ukrainian OCR tests failed in CI (2026-12-09)
+- Symptom: `test_reads_text_in_each_supported_language[ces|ukr]` read garbage (`РАКТОВА KXSLO 2024`). Cause: the test image was drawn with Pillow's built-in default font, which has no Czech diacritics or Cyrillic letters, so the picture itself was wrong; Tesseract and the language packs were fine. German passed only because its test words are plain ASCII.
+- Fix: the test now draws with a real Unicode font (`DejaVuSans`, looked up in a few known paths, with the Arial files used on macOS) and skips when no such font exists; CI installs `fonts-dejavu-core`. Checked here that the Cyrillic image renders distinct glyphs; the OCR of ces and ukr itself still only runs in CI (this machine has no language packs).
+- Lesson: when a test that renders text fails with garbled output, look at the generated image before blaming the OCR.
+
