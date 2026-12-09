@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 
-import { ToastProvider as SharedToastProvider } from '@ui'
+import { ToastProvider as SharedToastProvider } from '@design-system'
 
 import { useI18n } from './I18nContext'
 

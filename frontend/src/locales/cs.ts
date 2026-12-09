@@ -95,9 +95,9 @@ export const cs: Record<MessageKey, string> = {
   'welcome.models': 'Nastavit model',
   'welcome.start': 'Rozumím',
   'welcome.skip': 'Příště už nezobrazovat',
-  'welcome.ollama.title': 'Nainstalujte bezplatné lokální modely (Ollama)',
+  'welcome.ollama.title': 'Volitelné: nainstalujte bezplatné lokální modely (Ollama)',
   'welcome.ollama.intro':
-    'Ollama spouští modely přímo ve vašem počítači, takže data neodcházejí ven. Potřebujete asi 6 GB místa na disku a 8 GB paměti RAM.',
+    'Ollama je volitelná: přeskočte ji, pokud používáte OpenAI, Claude nebo offline režim. Ollama spouští modely přímo ve vašem počítači, takže data neodcházejí ven. Potřebujete asi 6 GB místa na disku a 8 GB paměti RAM.',
   'welcome.ollama.mac.title': 'Mac',
   'welcome.ollama.mac.body': 'Stáhněte aplikaci a otevřete ji, nebo použijte Homebrew v Terminálu.',
   'welcome.ollama.windows.title': 'Windows',

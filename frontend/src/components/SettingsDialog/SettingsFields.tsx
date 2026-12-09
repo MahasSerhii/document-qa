@@ -4,7 +4,7 @@ import type { ChangeEvent } from 'react'
 
 import type { MessageKey } from '@locales'
 import type { ModelOptions, ProviderOption } from '@generated/openapi'
-import { FormField, Input, Select } from '@ui'
+import { FormField, Input, Select } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 

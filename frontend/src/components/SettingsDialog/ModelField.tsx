@@ -2,7 +2,7 @@
 
 import type { MessageKey } from '@locales'
 import type { ProviderOption } from '@generated/openapi'
-import { FormField, Input, Select, Show, STACK_TIGHT, TEXT_MUTED } from '@ui'
+import { FormField, Input, Select, Show, STACK_TIGHT, TEXT_MUTED } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { CUSTOM_CHOICE, useModelChoice } from '@hooks/useModelChoice'

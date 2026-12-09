@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, ButtonSize, ButtonVariant, PencilIcon, Show } from '@ui'
+import { Button, ButtonSize, ButtonVariant, PencilIcon, Show } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { BUBBLE_USER, MESSAGE_USER } from '@design-system/styles/chat.styles'

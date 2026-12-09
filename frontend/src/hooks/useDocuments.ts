@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DOCUMENT_POLL_INTERVAL_MS, IN_PROGRESS_STATUSES } from '@constants/app.constants'
 import type { DocumentDto } from '@generated/openapi'
 
-import { AlertVariant, useToast } from '@ui'
+import { AlertVariant, useToast } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import {

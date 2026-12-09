@@ -16,7 +16,7 @@ Living log of what exists in this app and what changed. Update it with every imp
 
 - No `shared/` and no root `node_modules`: backend and frontend are independent npm projects (own `package.json`, lock file, ESLint config).
 - `backend/`: NestJS (Fastify) API. Start with `make dev` from this folder (starts Postgres + Redis in Docker, migrates, runs the API with auto-restart).
-- `frontend/`: Next.js + Tailwind + Storybook. Start with `npm run dev` from this folder. `predev` runs `npm install` in this folder only. UI kit: `src/ui`; texts: `src/locales`; generated contract: `src/generated`.
+- `frontend/`: Next.js + Tailwind + Storybook. Start with `npm run dev` from this folder. `predev` runs `npm install` in this folder only. UI kit: `src/design-system` (one folder per component, with its story); texts: `src/locales`; generated contract: `src/generated`.
 - Backend and frontend are separate folders on purpose and share nothing at install time. The backend is the source of truth; `npm run generate:types` (root) copies the contract into `frontend/src/generated`.
 
 ## Changelog
@@ -43,8 +43,8 @@ Living log of what exists in this app and what changed. Update it with every imp
 - Add an enum/constant/limit: `backend/src/constants/*.ts`, then `npm run generate:types`.
 - New request shape: `backend/src/api/requests/*.request.ts`; new response shape: `backend/src/api/responses/*.response.ts` (with `.meta({ id })`); then `npm run generate:types`.
 - New text: `frontend/src/locales/en.ts` + `uk.ts`, `cs.ts`, `de.ts` (same keys).
-- New UI primitive or variant: `frontend/src/ui/` (add a variant to the existing component, plus a story).
-- Shared Tailwind classes: `frontend/src/ui/styles/*.styles.ts` (library) and `frontend/src/design-system/styles/app.styles.ts` (app).
+- New UI primitive or variant: `frontend/src/design-system/<Component>/` (add a variant to the existing component, plus a story).
+- Shared Tailwind classes: `frontend/src/design-system/styles/*.styles.ts` (library styles such as `text.styles.ts`, and app styles such as `app.styles.ts`).
 - Backend limits and switches: `.env.example` (all variables documented) and `backend/src/config/env.schema.ts`.
 
 ## Known gaps / not verified
@@ -354,7 +354,7 @@ Found and fixed:
 - Symptom: the switch in the document list, and the description editor, showed an error ("Failed to fetch" / network error) while the API itself was fine. Cause: `@fastify/cors` in `backend/src/main.ts` allowed only `GET, POST, DELETE`, so the browser's preflight for `PATCH` (`/api/documents/:id/active`, `/api/documents/:id`) was refused. Solution: `CORS_METHODS` now lists `GET, POST, PUT, PATCH, DELETE`. When a new HTTP verb is added to a controller, check `CORS_METHODS`; the backend must be restarted after the change.
 
 ## UI kit moved into the frontend, eval removed (2026-12-08)
-- `shared/src/ui` is now `frontend/src/ui` (alias `@ui`, added to `tsconfig.json`, `vitest.config.ts` and `LOCAL_ALIASES`). Import with `@ui`, never `@portfolio/shared/ui`. `class-variance-authority`, `clsx` and `tailwind-merge` moved to `frontend/package.json`; `shared/` has no React, no `./ui` export, no jsdom tests, and Tailwind no longer scans `shared/src`. Storybook only reads `frontend/src`.
+- `shared/src/ui` is now `frontend/src/ui` (alias `@ui`, since replaced by `@design-system`, added to `tsconfig.json`, `vitest.config.ts` and `LOCAL_ALIASES`). Import with `@ui`, never `@portfolio/shared/ui`. `class-variance-authority`, `clsx` and `tailwind-merge` moved to `frontend/package.json`; `shared/` has no React, no `./ui` export, no jsdom tests, and Tailwind no longer scans `shared/src`. Storybook only reads `frontend/src`.
 - Eval removed (it needed documents that no longer exist): `eval/`, `backend/src/scripts/eval.ts`, the `eval` npm script and `make eval`, the `eval_runs` table in `schema.sql` (an existing database keeps the unused table until `db:reset`), the README "Evaluation results" section and the `eval/results` ignore lines. Old entries above that mention `eval.ts` or `npm run eval` are history.
 
 ## API types generated from the backend, translate script (2026-12-08, superseded: no `shared/`, no translate script, see the last entry)
@@ -451,3 +451,24 @@ Found and fixed:
 - Added `docs/install-windows.md` (PowerShell and winget, no make) and linked it from the README Installation section. The README now also says yarn 1 is required for the backend (`npm install -g yarn@1.22.22`).
 - Bug fixed in the README "Without make" block: it started only `db`, so PDF and image uploads failed without the parser; it now starts `db parser`.
 - Known limit: the guide was written from the scripts and not run on Windows. `npm run clean` in the frontend uses `rm -rf`, so the guide gives a `Remove-Item` replacement.
+
+## Frontend tests moved to src/tests (2026-12-09)
+- All 41 frontend test files moved from next to their sources into `frontend/src/tests/`, mirroring the source folders (`tests/components/...`, `tests/hooks/...`, `tests/utils/...`), like the backend `src/tests`. Their relative imports were rewritten to the existing path aliases (`@components`, `@hooks`, `@utils`, `@ui`, ...). Vitest finds them through `src/**/*.test.{ts,tsx}`, so no config changed. Stories stay next to their components.
+- New tests go in the matching folder under `src/tests`.
+
+## UI kit moved into the design system (2026-12-09)
+- `frontend/src/ui` no longer exists. Every component now has its own folder in `frontend/src/design-system/` with its story next to it (`Alert/Alert.tsx`, `Alert/Alert.stories.tsx`, ...); `Button` and `DictationButton` keep their extra files in their folders. `cn` is in `design-system/utils/cn.ts`, the shared Tailwind classes are in `design-system/styles/` together with the app styles, and `design-system/index.ts` is the barrel.
+- The `@ui` alias is gone: import `from '@design-system'` (barrel) or `@design-system/<Component>/<File>`. Updated in `tsconfig.json`, `vitest.config.ts` and the ESLint alias list. About 200 files had their imports rewritten by script.
+- Their tests moved with them to `src/tests/design-system/<Component>/`.
+
+## Every util has a test (2026-12-09)
+- Five frontend utils had no tests: `answer-text`, `feedback-storage`, `safe-storage`, `sse-parser`, `welcome-storage`. Added `tests/utils/*.test.ts` for them (citation segments, corrupt or blocked storage, SSE frames split across chunks, unknown events).
+- Two guard tests keep it that way: `frontend/src/tests/utils-coverage.test.ts` (a `tests/utils/<name>.test.ts` must exist for every `src/utils` file) and `backend/src/tests/utils-coverage.spec.ts` (some spec must import every `src/utils` file). A new util without a test now fails `npm test` and `yarn test`.
+
+## "About this demo" updated (2026-12-09)
+- `default-document.content.ts` now matches the app: no Redis (queue and conversation memory in PostgreSQL, one database), Tesseract OCR in the Python parser (scanned PDFs and PNG/JPG/WebP images; English, Ukrainian, Czech and German; pdf-parse only as a fallback), yarn backend and npm frontend, the design system folders, real model lists loaded with your key, API key in session storage, the first-run guide and Ollama steps, the file, page and character limits, 127.0.0.1 only, a short "How to run it" section and two new example questions.
+- The document re-indexes itself on the next start (`DefaultDocumentService.ensure()` compares the stored text), so no database reset is needed.
+- Bug found while checking the facts: README and the Windows guide listed CSV as supported, but the app accepts only PDF, PNG, JPG, WebP, DOCX, XLS, XLSX, MD and TXT. Removed CSV from both.
+
+## Ollama marked optional in the first-run guide (2026-12-09)
+- The collapsible "Install free local models (Ollama)" looked like a required step. The title now starts with "Optional:" and the first line says to skip it when you use OpenAI, Claude or the offline mode (en, cs, de, uk). The section stays collapsed by default. The `WelcomeDialog` test checks the new title.

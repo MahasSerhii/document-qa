@@ -1,7 +1,7 @@
 'use client'
 
 import type { FeedbackInput } from '@app-types/feedback.types'
-import { Button, Modal, ModalSize, Show, STACK, TEXT_BODY } from '@ui'
+import { Button, Modal, ModalSize, Show, STACK, TEXT_BODY } from '@design-system'
 
 import { FEEDBACK_EMAIL } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'

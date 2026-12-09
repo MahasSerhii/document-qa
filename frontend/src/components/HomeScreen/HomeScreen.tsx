@@ -1,6 +1,6 @@
 'use client'
 
-import { PAGE_CONTAINER, TWO_COLUMN_GRID } from '@ui'
+import { PAGE_CONTAINER, TWO_COLUMN_GRID } from '@design-system'
 
 import { FeedbackPrompt } from '@components/FeedbackPrompt/FeedbackPrompt'
 import { SettingsDialog } from '@components/SettingsDialog/SettingsDialog'

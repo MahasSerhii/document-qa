@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 
-import { Button, ButtonLink, ButtonSize, ButtonVariant } from '@ui'
+import { Button, ButtonLink, ButtonSize, ButtonVariant } from '@design-system'
 
 import { PrivacyDialog } from '@components/PrivacyDialog/PrivacyDialog'
 import {

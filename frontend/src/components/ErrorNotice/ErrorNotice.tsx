@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react'
 
-import { AlertVariant, useToast } from '@ui'
+import { AlertVariant, useToast } from '@design-system'
 
 import { ERROR_REFERENCE } from '@design-system/styles/app.styles'
 import { useI18n } from '@contexts/I18nContext'

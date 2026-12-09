@@ -15,7 +15,7 @@ import {
   Spinner,
   STACK_TIGHT,
   TEXT_MUTED,
-} from '@ui'
+} from '@design-system'
 
 import { ErrorNotice } from '@components/ErrorNotice/ErrorNotice'
 import { useI18n } from '@contexts/I18nContext'

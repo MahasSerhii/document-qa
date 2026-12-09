@@ -1,6 +1,6 @@
 'use client'
 
-import { Button, ButtonSize, ButtonVariant } from '@ui'
+import { Button, ButtonSize, ButtonVariant } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { useAsyncAction } from '@hooks/useAsyncAction'

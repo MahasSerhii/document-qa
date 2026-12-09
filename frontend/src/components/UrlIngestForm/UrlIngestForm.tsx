@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { UrlIngestSchema, type UrlIngestInput } from '@generated/api/requests/document.request'
 import type { MessageKey } from '@locales'
-import { Button, ButtonVariant, FormField, Input, ROW } from '@ui'
+import { Button, ButtonVariant, FormField, Input, ROW } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 

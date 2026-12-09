@@ -2,7 +2,7 @@
 
 import { useCallback, type ChangeEvent } from 'react'
 
-import { Input } from '@ui'
+import { Input } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 

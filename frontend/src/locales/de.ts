@@ -100,9 +100,9 @@ export const de: Record<MessageKey, string> = {
   'welcome.models': 'Modell einrichten',
   'welcome.start': 'Verstanden',
   'welcome.skip': 'Nicht mehr anzeigen',
-  'welcome.ollama.title': 'Kostenlose lokale Modelle installieren (Ollama)',
+  'welcome.ollama.title': 'Optional: Kostenlose lokale Modelle installieren (Ollama)',
   'welcome.ollama.intro':
-    'Ollama führt die Modelle auf Ihrem Computer aus, es verlassen also keine Daten das Gerät. Sie brauchen etwa 6 GB Speicherplatz und 8 GB RAM.',
+    'Ollama ist optional: Überspringen Sie es, wenn Sie OpenAI, Claude oder den Offline-Modus nutzen. Ollama führt die Modelle auf Ihrem Computer aus, es verlassen also keine Daten das Gerät. Sie brauchen etwa 6 GB Speicherplatz und 8 GB RAM.',
   'welcome.ollama.mac.title': 'Mac',
   'welcome.ollama.mac.body':
     'Laden Sie die App herunter und öffnen Sie sie, oder nutzen Sie Homebrew im Terminal.',

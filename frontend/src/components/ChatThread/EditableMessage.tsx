@@ -13,7 +13,7 @@ import {
 import { ChatRequestSchema, type ChatRequest } from '@generated/api/requests/chat.request'
 import type { MessageKey } from '@locales'
 import type { RetrievalMode } from '@generated/constants/api.enums'
-import { Button, ButtonVariant, ROW, Show, STACK_TIGHT, Textarea } from '@ui'
+import { Button, ButtonVariant, ROW, Show, STACK_TIGHT, Textarea } from '@design-system'
 
 import { ErrorNotice } from '@components/ErrorNotice/ErrorNotice'
 import { useI18n } from '@contexts/I18nContext'

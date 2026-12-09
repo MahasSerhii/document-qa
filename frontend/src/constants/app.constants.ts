@@ -1,7 +1,7 @@
 import { DocumentStatus, Locale, RetrievalMode } from '@generated/constants/api.enums'
 import type { MessageKey } from '@locales'
 import type { DocumentDto } from '@generated/openapi'
-import { BadgeVariant } from '@ui'
+import { BadgeVariant } from '@design-system'
 
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from './time.constants'
 

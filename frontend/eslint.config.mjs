@@ -5,7 +5,7 @@ import storybook from 'eslint-plugin-storybook'
 import tseslint from 'typescript-eslint'
 
 const LOCAL_ALIASES =
-  'components|constants|contexts|design-system|app-types|hooks|generated|locales|requests|ui|utils'
+  'components|constants|contexts|design-system|app-types|hooks|generated|locales|requests|utils'
 
 export default tseslint.config(
   { settings: { localAliases: LOCAL_ALIASES } },

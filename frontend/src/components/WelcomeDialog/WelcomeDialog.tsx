@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-import { Button, ButtonVariant, Checkbox, Modal, ModalSize, STACK, TEXT_BODY } from '@ui'
+import { Button, ButtonVariant, Checkbox, Modal, ModalSize, STACK, TEXT_BODY } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import {

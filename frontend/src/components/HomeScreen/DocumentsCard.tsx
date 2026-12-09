@@ -2,7 +2,7 @@
 
 import { useCallback } from 'react'
 
-import { CARD_FIT, Card, SCROLL_LIST, Show } from '@ui'
+import { CARD_FIT, Card, SCROLL_LIST, Show } from '@design-system'
 
 import { DocumentList } from '@components/DocumentList/DocumentList'
 import { DocumentListHeader } from '@components/DocumentList/DocumentListHeader'

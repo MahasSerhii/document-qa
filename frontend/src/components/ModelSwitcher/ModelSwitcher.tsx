@@ -3,7 +3,7 @@
 import { useCallback, useMemo, type ChangeEvent } from 'react'
 
 import type { ModelOptions } from '@generated/openapi'
-import { InfoPopover, PopoverPlacement, Select } from '@ui'
+import { InfoPopover, PopoverPlacement, Select } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import { useSettings } from '@contexts/SettingsContext'
