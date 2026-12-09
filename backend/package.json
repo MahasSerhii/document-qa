@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^2.0.117",
-    "@ai-sdk/openai": "^2.0.0",
+    "@ai-sdk/openai": "^4.0.130",
     "@e965/xlsx": "^0.20.3",
     "@fastify/cors": "^11.0.0",
     "@fastify/helmet": "^13.0.0",
