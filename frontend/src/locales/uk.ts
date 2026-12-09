@@ -45,6 +45,7 @@ export const uk: Record<MessageKey, string> = {
   'chat.citations.title': 'Джерела',
   'chat.citation.page': 'сторінка {page}',
   'chat.usage': '{tokensIn} вхідних / {tokensOut} вихідних токенів, {cost} USD, {latency} мс',
+  'chat.retrieval': 'Пошук: {mode}, перевірено уривків: {passages}',
   'answer.notFound': 'За цими документами я не знаю відповіді.',
   'dictation.start': 'Почати диктування',
   'dictation.stop': 'Зупинити диктування',

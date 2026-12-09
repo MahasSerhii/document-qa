@@ -42,9 +42,24 @@ const conversation = (history: ChatMessage[], maskText: (text: string) => string
 export const latestMessages = (history: ChatMessage[], limit: number): ChatMessage[] =>
   limit > 0 ? history.slice(-limit) : []
 
+const sameQuestion = (left: string, right: string): boolean =>
+  left.trim().toLowerCase() === right.trim().toLowerCase()
+
+export const withoutRepeatedQuestion = (history: ChatMessage[], question: string): ChatMessage[] =>
+  history.filter((message, position) => {
+    const asked = message.role === ChatRole.User && sameQuestion(message.content, question)
+    const answered =
+      message.role === ChatRole.Assistant &&
+      history[position - 1]?.role === ChatRole.User &&
+      sameQuestion(history[position - 1]?.content ?? '', question)
+    return !asked && !answered
+  })
+
 export const searchQuery = (question: string, history: ChatMessage[]): string => {
   const previous = history.findLast((message) => message.role === ChatRole.User)
-  return previous && question.length < FOLLOW_UP_MAX_LENGTH
+  return previous &&
+    question.length < FOLLOW_UP_MAX_LENGTH &&
+    !sameQuestion(previous.content, question)
     ? `${previous.content} ${question}`
     : question
 }

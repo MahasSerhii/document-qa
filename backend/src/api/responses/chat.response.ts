@@ -25,6 +25,10 @@ const UsageSchema = z
   })
   .meta({ id: 'Usage' })
 
+const RetrievalInfoSchema = z
+  .object({ mode: RetrievalModeSchema, passages: z.number().int().nonnegative() })
+  .meta({ id: 'RetrievalInfo' })
+
 const ANSWER_FIELDS = {
   answer: z.string(),
   outcome: AnswerOutcomeSchema,
@@ -51,6 +55,7 @@ export const StreamEventSchema = z
       type: z.literal(StreamEventType.Done),
       outcome: AnswerOutcomeSchema,
       usage: UsageSchema,
+      retrieval: RetrievalInfoSchema.nullish(),
     }),
     z.object({
       type: z.literal(StreamEventType.Error),

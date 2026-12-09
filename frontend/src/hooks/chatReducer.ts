@@ -16,6 +16,7 @@ export type ChatAction =
   | { type: ChatActionType.Event; event: StreamEvent }
   | { type: ChatActionType.Fail; error: Error }
   | { type: ChatActionType.Stop }
+  | { type: ChatActionType.Ended }
   | { type: ChatActionType.Restore; turns: SessionTurn[] }
   | { type: ChatActionType.Reset }
 
@@ -25,6 +26,7 @@ export const INITIAL_ANSWER: ChatState = {
   citations: [],
   outcome: null,
   usage: null,
+  retrieval: null,
   error: null,
 }
 
@@ -37,7 +39,13 @@ const applyEvent = (state: ChatState, event: StreamEvent): ChatState => {
     case StreamEventType.Citations:
       return { ...state, citations: event.citations }
     case StreamEventType.Done:
-      return { ...state, status: ChatStatus.Done, outcome: event.outcome, usage: event.usage }
+      return {
+        ...state,
+        status: ChatStatus.Done,
+        outcome: event.outcome,
+        usage: event.usage,
+        retrieval: event.retrieval ?? null,
+      }
     case StreamEventType.Error:
       return {
         ...state,
@@ -48,6 +56,15 @@ const applyEvent = (state: ChatState, event: StreamEvent): ChatState => {
       return state
   }
 }
+
+const HTTP_OK = 200
+
+const endedWithoutResult = (): ApiError =>
+  new ApiError({
+    code: null,
+    message: 'The reply ended without a final event',
+    status: HTTP_OK,
+  })
 
 const updateLast = (
   state: ChatThreadState,
@@ -100,6 +117,12 @@ export const chatReducer = (state: ChatThreadState, action: ChatAction): ChatThr
     case ChatActionType.Stop:
       return updateLast(state, (answer) =>
         answer.status === ChatStatus.Streaming ? { ...answer, status: ChatStatus.Stopped } : answer,
+      )
+    case ChatActionType.Ended:
+      return updateLast(state, (answer) =>
+        answer.status === ChatStatus.Streaming
+          ? { ...answer, status: ChatStatus.Failed, error: endedWithoutResult() }
+          : answer,
       )
     case ChatActionType.Restore:
       return state.turns.length > 0 ? state : { turns: restoredTurns(action.turns) }

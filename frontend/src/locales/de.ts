@@ -47,6 +47,7 @@ export const de: Record<MessageKey, string> = {
   'chat.citations.title': 'Quellen',
   'chat.citation.page': 'Seite {page}',
   'chat.usage': 'Tokens: {tokensIn} ein / {tokensOut} aus, {cost} USD, {latency} ms',
+  'chat.retrieval': 'Suche: {mode}, {passages} Passagen geprüft',
   'answer.notFound': 'Auf Grundlage dieser Dokumente weiß ich es nicht.',
   'dictation.start': 'Diktat starten',
   'dictation.stop': 'Diktat beenden',

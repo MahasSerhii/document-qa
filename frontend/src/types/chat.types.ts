@@ -1,5 +1,5 @@
 import type { RetrievalMode } from '@generated/constants/api.enums'
-import type { AnswerOutcome, Citation, Usage } from '@generated/openapi'
+import type { AnswerOutcome, Citation, RetrievalInfo, Usage } from '@generated/openapi'
 
 export enum ChatStatus {
   Idle = 'idle',
@@ -15,6 +15,7 @@ export interface ChatState {
   citations: Citation[]
   outcome: AnswerOutcome | null
   usage: Usage | null
+  retrieval: RetrievalInfo | null
   error: Error | null
 }
 
@@ -34,6 +35,7 @@ export enum ChatActionType {
   Event = 'event',
   Fail = 'fail',
   Stop = 'stop',
+  Ended = 'ended',
   Restore = 'restore',
   Reset = 'reset',
 }

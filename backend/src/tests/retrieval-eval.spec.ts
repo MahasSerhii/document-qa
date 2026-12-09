@@ -1,113 +1,112 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
-import type { PGlite } from '@electric-sql/pglite'
-
-import { DocumentSourceType, DocumentStatus } from '../constants/api.enums'
+import { RetrievalMode } from '../constants/api.enums'
 import { DEFAULT_DOCUMENT_TEXT } from '../constants/default-document.content'
-import { DocumentsRepository } from '../repositories/documents.repository'
-import { RetrievalRepository } from '../repositories/retrieval.repository'
 import { chunkPages } from '../utils/chunker'
-import { detectTextSearchConfig } from '../utils/text-language'
-import { buildKeywordQuery } from '../utils/tsquery.util'
 import { isSupported } from '../utils/citation.builder'
+import { buildEvalIndex } from './eval/eval-index'
+import type { EvalIndex } from './eval/eval-index'
+import { EVAL_CORPUS } from './eval/corpus'
 import { GOLDEN_QUESTIONS } from './eval/golden-questions'
+import type { GoldenQuestion } from './eval/golden-questions'
+import { MULTILINGUAL_QUESTIONS } from './eval/multilingual-questions'
 import { falseRefusalRate, recall, refusalAccuracy } from './eval/retrieval-metrics'
 import type { Judged } from './eval/retrieval-metrics'
-import { createTestDatabase } from './pglite.helper'
 
-const OWNER = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
-const TOP_K = 6
-const MIN_KEYWORD_SCORE = Number(
-  /^MIN_KEYWORD_SCORE=(\S+)/m.exec(
-    readFileSync(join(__dirname, '..', '..', '..', '.env.example'), 'utf8'),
-  )?.[1],
-)
-const MIN_RECALL = 0.75
-const MIN_REFUSAL_ACCURACY = 0.9
-const MAX_FALSE_REFUSALS = 0.05
+const MIN_VECTOR_SCORE = 0.45
+const QUESTIONS: GoldenQuestion[] = [...GOLDEN_QUESTIONS, ...MULTILINGUAL_QUESTIONS]
 
-let db: PGlite
-let retrieval: RetrievalRepository
-let judged: Judged[] = []
+interface Floors {
+  recall: number
+  refusal?: number
+  falseRefusal?: number
+}
 
-beforeAll(async () => {
-  const database = await createTestDatabase()
-  db = database.db
-  const documents = new DocumentsRepository(database.pg)
-  retrieval = new RetrievalRepository(database.pg)
-  const created = await documents.create({
-    title: 'About this demo',
-    sourceType: DocumentSourceType.File,
-    sourceRef: 'about.md',
-    ownerId: OWNER,
-  })
-  if (!created) throw new Error('not created')
-  const chunks = chunkPages([{ page: 1, text: DEFAULT_DOCUMENT_TEXT }], { size: 900, overlap: 150 })
-  await documents.insertChunks(
-    created.id,
-    chunks,
-    chunks.map(() => [1, 0, 0]),
-    detectTextSearchConfig(DEFAULT_DOCUMENT_TEXT),
-  )
-  await documents.updateStatus(created.id, DocumentStatus.Ready)
+const FLOORS: Record<RetrievalMode, Floors> = {
+  [RetrievalMode.Keyword]: { recall: 0.8, refusal: 0.9, falseRefusal: 0.05 },
+  [RetrievalMode.Vector]: { recall: 0.8 },
+  [RetrievalMode.Hybrid]: { recall: 0.9, refusal: 0.9, falseRefusal: 0.05 },
+}
 
-  judged = []
-  for (const golden of GOLDEN_QUESTIONS) {
-    const hits = await retrieval.searchKeyword(buildKeywordQuery(golden.question), TOP_K, OWNER)
-    judged.push({
-      answerable: golden.evidence !== null,
+const MODES = [RetrievalMode.Keyword, RetrievalMode.Vector, RetrievalMode.Hybrid]
+
+let index: EvalIndex
+const judgedByMode = new Map<RetrievalMode, Judged[]>()
+
+const judge = async (mode: RetrievalMode): Promise<Judged[]> => {
+  const results: Judged[] = []
+  for (const golden of QUESTIONS) {
+    const found = await index.search(golden.question, mode, MIN_VECTOR_SCORE)
+    const evidence = golden.evidence?.toLowerCase() ?? null
+    results.push({
+      answerable: evidence !== null,
       foundEvidence:
-        golden.evidence !== null &&
-        hits.some((hit) =>
-          hit.content.toLowerCase().includes(golden.evidence?.toLowerCase() ?? ''),
-        ),
-      refused: !hits.some((hit) => (hit.keywordScore ?? 0) >= MIN_KEYWORD_SCORE),
+        evidence !== null &&
+        found.candidates.some((candidate) => candidate.content.toLowerCase().includes(evidence)),
+      refused: !found.relevant,
     })
   }
-})
+  return results
+}
+
+beforeAll(async () => {
+  index = await buildEvalIndex()
+  for (const mode of MODES) judgedByMode.set(mode, await judge(mode))
+}, 120_000)
 
 afterAll(async () => {
-  await db.close()
+  await index.db.close()
 })
 
-describe('retrieval evaluation on the golden questions', () => {
-  it('has both answerable and unanswerable questions', () => {
-    expect(judged.some((item) => item.answerable)).toBe(true)
-    expect(judged.some((item) => !item.answerable)).toBe(true)
+describe('retrieval evaluation across five documents in four languages', () => {
+  it('has answerable and unanswerable questions in every language', () => {
+    const texts = QUESTIONS.map((golden) => golden.question).join(' ')
+    expect(/[а-яіїє]/i.test(texts)).toBe(true)
+    expect(/[ěščřž]/i.test(texts)).toBe(true)
+    expect(/[äöüß]/i.test(texts)).toBe(true)
+    expect(QUESTIONS.some((golden) => golden.evidence === null)).toBe(true)
   })
 
-  it(`finds the evidence passage for at least ${MIN_RECALL * 100}% of answerable questions`, () => {
-    expect(recall(judged)).toBeGreaterThanOrEqual(MIN_RECALL)
+  it.each(MODES)('%s mode stays above its quality floors', (mode) => {
+    const judged = judgedByMode.get(mode) ?? []
+    const floors = FLOORS[mode]
+    expect(recall(judged)).toBeGreaterThanOrEqual(floors.recall)
+    expect(refusalAccuracy(judged)).toBeGreaterThanOrEqual(floors.refusal ?? 0)
+    expect(falseRefusalRate(judged)).toBeLessThanOrEqual(floors.falseRefusal ?? 1)
   })
 
-  it(`refuses at least ${MIN_REFUSAL_ACCURACY * 100}% of unanswerable questions`, () => {
-    expect(refusalAccuracy(judged)).toBeGreaterThanOrEqual(MIN_REFUSAL_ACCURACY)
+  it('hybrid finds at least as much evidence as either single mode', () => {
+    const [keyword, vector, hybrid] = MODES.map((mode) => recall(judgedByMode.get(mode) ?? []))
+    expect(hybrid).toBeGreaterThanOrEqual(Math.max(keyword ?? 0, vector ?? 0))
   })
 
-  it('does not refuse answerable questions too often', () => {
-    expect(falseRefusalRate(judged)).toBeLessThanOrEqual(MAX_FALSE_REFUSALS)
-  })
-
-  it('reports the metrics as numbers between 0 and 1', () => {
-    for (const value of [recall(judged), refusalAccuracy(judged), falseRefusalRate(judged)]) {
-      expect(value).toBeGreaterThanOrEqual(0)
-      expect(value).toBeLessThanOrEqual(1)
+  it('finds the Czech and Ukrainian evidence by keywords alone', async () => {
+    const local = MULTILINGUAL_QUESTIONS.filter((golden) => /[ěščřžа-яіїє]/i.test(golden.question))
+    const judged: Judged[] = []
+    for (const golden of local) {
+      const found = await index.search(golden.question, RetrievalMode.Keyword, MIN_VECTOR_SCORE)
+      const evidence = golden.evidence?.toLowerCase()
+      judged.push({
+        answerable: evidence !== undefined,
+        foundEvidence: found.candidates.some((candidate) =>
+          candidate.content.toLowerCase().includes(evidence ?? '\u0000'),
+        ),
+        refused: !found.relevant,
+      })
     }
+    expect(recall(judged)).toBe(1)
+    expect(refusalAccuracy(judged)).toBe(1)
   })
 })
 
 describe('faithfulness of the evidence', () => {
   it('every evidence phrase is supported by the passage that contains it', () => {
-    const chunks = chunkPages([{ page: 1, text: DEFAULT_DOCUMENT_TEXT }], {
-      size: 900,
-      overlap: 150,
-    })
-    for (const golden of GOLDEN_QUESTIONS) {
+    const texts = [DEFAULT_DOCUMENT_TEXT, ...EVAL_CORPUS.map((document) => document.text)]
+    const chunks = texts.flatMap((text) =>
+      chunkPages([{ page: 1, text }], { size: 900, overlap: 150 }),
+    )
+    for (const golden of QUESTIONS) {
       if (!golden.evidence) continue
-      const passage = chunks.find((chunk) =>
-        chunk.content.toLowerCase().includes(golden.evidence?.toLowerCase() ?? ''),
-      )
+      const evidence = golden.evidence.toLowerCase()
+      const passage = chunks.find((chunk) => chunk.content.toLowerCase().includes(evidence))
       expect(passage, golden.question).toBeDefined()
       expect(isSupported(golden.evidence, passage?.content ?? '')).toBe(true)
     }

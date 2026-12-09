@@ -1,9 +1,10 @@
+import { lightStem } from './light-stemmer'
+
 const WORD_PATTERN = /[\p{L}\p{N}]+/gu
 const MIN_TERM_LENGTH = 3
 const MAX_TERMS = 24
 
 const PREFIX_FROM_LENGTH = 5
-const STEM_TRIM = 2
 
 const termsOf = (question: string): string[] => {
   const terms = (question.toLowerCase().match(WORD_PATTERN) ?? []).filter(
@@ -19,7 +20,7 @@ export interface KeywordQuery {
 
 export const buildPrefixTsQuery = (question: string): string =>
   termsOf(question)
-    .map((term) => (term.length >= PREFIX_FROM_LENGTH ? `${term.slice(0, -STEM_TRIM)}:*` : term))
+    .map((term) => (term.length >= PREFIX_FROM_LENGTH ? `${lightStem(term)}:*` : term))
     .join(' | ')
 
 export const buildKeywordQuery = (question: string): KeywordQuery => ({

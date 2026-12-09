@@ -7,6 +7,7 @@ import {
   latestMessages,
   NOT_FOUND_SENTINEL,
   searchQuery,
+  withoutRepeatedQuestion,
 } from '../utils/prompt.builder'
 
 import { chunk } from './candidate.fixture'
@@ -96,5 +97,28 @@ describe('conversation context', () => {
     expect(
       searchQuery('Explain in detail how the refund policy works for gifts bought abroad', history),
     ).toMatch(/^Explain/)
+  })
+})
+
+describe('a question asked again', () => {
+  const history = [
+    { role: ChatRole.User, content: 'What is the refund policy?' },
+    { role: ChatRole.Assistant, content: 'Refunds take 14 days.' },
+    { role: ChatRole.User, content: 'Who pays shipping?' },
+    { role: ChatRole.Assistant, content: 'The customer pays.' },
+  ]
+
+  it('drops the earlier turn with the same question so the model answers afresh', () => {
+    expect(withoutRepeatedQuestion(history, ' what is the refund POLICY? ')).toEqual(
+      history.slice(2),
+    )
+  })
+
+  it('keeps the history when the question is new', () => {
+    expect(withoutRepeatedQuestion(history, 'Anything else?')).toEqual(history)
+  })
+
+  it('does not glue a repeated short question to itself for the search', () => {
+    expect(searchQuery('Who pays shipping?', history)).toBe('Who pays shipping?')
   })
 })

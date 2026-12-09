@@ -87,7 +87,6 @@ jobs:
       - run: yarn --cwd backend build
       - run: npm --prefix frontend ci
       - run: npm --prefix frontend run build
-      - run: npm --prefix frontend install --no-save @playwright/test@^1.51.1
       - run: npx --prefix frontend playwright install --with-deps chromium
       - run: |
           node --env-file=.env backend/dist/main.js &

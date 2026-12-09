@@ -12,6 +12,9 @@ const STEM_LENGTH = 5
 const MIN_SUPPORT_SHARE = 0.25
 const SHORT_SENTENCE_WORDS = 5
 const MARKER_TEXT = /\[\d+\]/g
+const NUMBER_GROUP_SEPARATOR = /(?<=\d)[\s.,\u00a0](?=\d)/g
+const NUMBER = /\d+/g
+const IDENTIFIER = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/g
 
 const wordsOf = (text: string): Set<string> => new Set(text.toLowerCase().match(WORD) ?? [])
 
@@ -21,12 +24,25 @@ const overlap = (left: Set<string>, right: Set<string>): number =>
 const stemsOf = (text: string): Set<string> =>
   new Set((text.toLowerCase().match(WORD) ?? []).map((word) => word.slice(0, STEM_LENGTH)))
 
+const figuresOf = (text: string): string[] => [
+  ...(text.replace(NUMBER_GROUP_SEPARATOR, '').match(NUMBER) ?? []),
+  ...(text.match(IDENTIFIER) ?? []),
+]
+
+const keepsFigures = (claimText: string, passage: string): boolean => {
+  const known = new Set(figuresOf(passage))
+  return figuresOf(claimText).every((figure) => known.has(figure))
+}
+
 export const isSupported = (answerSentence: string, passage: string): boolean => {
-  const claim = stemsOf(answerSentence.replace(MARKER_TEXT, ' '))
+  const claimText = answerSentence.replace(MARKER_TEXT, ' ')
+  const claim = stemsOf(claimText)
   if (claim.size === 0) return true
   const shared = overlap(claim, stemsOf(passage))
   const needed = claim.size < SHORT_SENTENCE_WORDS ? 1 : 2
-  return shared >= needed && shared / claim.size >= MIN_SUPPORT_SHARE
+  return (
+    shared >= needed && shared / claim.size >= MIN_SUPPORT_SHARE && keepsFigures(claimText, passage)
+  )
 }
 
 const sentenceAround = (answer: string, marker: string): string =>
@@ -54,18 +70,17 @@ const toCitation = (index: number, candidate: Candidate, answerSentence: string)
   quote: pickQuote(candidate.content, answerSentence),
 })
 
-const citationsByOverlap = (answer: string, candidates: Candidate[]): Citation[] => {
-  const answerWords = wordsOf(answer)
-  return candidates
-    .slice(0, FALLBACK_SOURCES)
-    .map((candidate, position) => ({
-      candidate,
-      position,
-      shared: overlap(answerWords, wordsOf(candidate.content)),
-    }))
-    .filter(({ shared }) => shared >= MIN_SHARED_WORDS)
-    .map(({ candidate, position }) => toCitation(position + 1, candidate, answer))
-}
+const supportedSentence = (answer: string, content: string): string | null =>
+  answer
+    .split(SENTENCE_SPLIT)
+    .filter((sentence) => overlap(wordsOf(sentence), wordsOf(content)) >= MIN_SHARED_WORDS)
+    .find((sentence) => isSupported(sentence, content)) ?? null
+
+const citationsByOverlap = (answer: string, candidates: Candidate[]): Citation[] =>
+  candidates.slice(0, FALLBACK_SOURCES).flatMap((candidate, position) => {
+    const sentence = supportedSentence(answer, candidate.content)
+    return sentence === null ? [] : [toCitation(position + 1, candidate, sentence)]
+  })
 
 export const resolveCitations = (answer: string, candidates: Candidate[]): Citation[] => {
   const marked = buildCitations(answer, candidates)

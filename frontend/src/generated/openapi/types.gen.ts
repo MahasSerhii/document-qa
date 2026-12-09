@@ -17,6 +17,7 @@ export type StreamEvent = {
     type: 'done';
     outcome: AnswerOutcome;
     usage: Usage;
+    retrieval?: RetrievalInfo | null;
 } | {
     type: 'error';
     message: string;
@@ -41,6 +42,13 @@ export type Usage = {
     latencyMs: number;
     model: string;
 };
+
+export type RetrievalInfo = {
+    mode: RetrievalMode;
+    passages: number;
+};
+
+export type RetrievalMode = 'keyword' | 'vector' | 'hybrid';
 
 export type ErrorCode = 'VALIDATION_FAILED' | 'DOCUMENT_NOT_FOUND' | 'DOCUMENT_PROTECTED' | 'QUERY_NOT_FOUND' | 'UNSUPPORTED_FILE_TYPE' | 'FILE_TOO_LARGE' | 'TOO_MANY_DOCUMENTS' | 'CAPACITY_REACHED' | 'INGESTION_FAILED' | 'URL_BLOCKED' | 'URL_FETCH_FAILED' | 'BUDGET_EXCEEDED' | 'LLM_DISABLED' | 'LLM_FAILED' | 'AUDIO_INVALID' | 'INTERNAL_ERROR';
 
@@ -80,8 +88,6 @@ export type QueryDto = {
     usage: Usage;
     createdAt: string;
 };
-
-export type RetrievalMode = 'keyword' | 'vector' | 'hybrid';
 
 export type RetrievedChunk = {
     chunkId: string;

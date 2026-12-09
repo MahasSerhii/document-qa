@@ -1,4 +1,4 @@
-import { AnswerOutcome } from '@generated/constants/api.enums'
+import { AnswerOutcome, RetrievalMode } from '@generated/constants/api.enums'
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 
 import { ChatStatus, type ChatState } from '@app-types/chat.types'
@@ -11,6 +11,7 @@ const BASE: ChatState = {
   citations: [],
   outcome: null,
   usage: null,
+  retrieval: null,
   error: null,
 }
 const USAGE = {
@@ -48,6 +49,7 @@ export const Answered: Story = {
         },
       ],
       usage: USAGE,
+      retrieval: { mode: RetrievalMode.Hybrid, passages: 6 },
     },
   },
 }

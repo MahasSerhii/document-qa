@@ -43,6 +43,7 @@ export const en = {
   'chat.citations.title': 'Sources',
   'chat.citation.page': 'page {page}',
   'chat.usage': '{tokensIn} in / {tokensOut} out tokens, {cost} USD, {latency} ms',
+  'chat.retrieval': 'Search: {mode}, {passages} passages checked',
   'answer.notFound': "I don't know based on these documents.",
   'dictation.start': 'Start dictation',
   'dictation.stop': 'Stop dictation',

@@ -30,6 +30,7 @@ export const useChat = () => {
           (event) => dispatch({ type: ChatActionType.Event, event }),
           apiKeyOf(settings),
         )
+        if (!abort.signal.aborted) dispatch({ type: ChatActionType.Ended })
       } catch (caught) {
         if (!abort.signal.aborted) {
           dispatch({

@@ -20,7 +20,13 @@ import type { ChatSession, ModelOutcome, Turn } from '../models/chat.models'
 
 import { ChatHistoryService, toMessages } from './chat-history.service'
 import { resolveCitations } from '../utils/citation.builder'
-import { fitPrompt, latestMessages, NOT_FOUND_SENTINEL, searchQuery } from '../utils/prompt.builder'
+import {
+  fitPrompt,
+  latestMessages,
+  NOT_FOUND_SENTINEL,
+  searchQuery,
+  withoutRepeatedQuestion,
+} from '../utils/prompt.builder'
 import { QueriesRepository } from '../repositories/queries.repository'
 import { SentinelGate } from '../utils/sentinel-gate'
 import { detectSmallTalk } from '../utils/small-talk.detector'
@@ -88,7 +94,7 @@ export class ChatService {
         candidates: retrieved.candidates,
         maskText: (text) => this.maskForModel(text),
         language: request.language,
-        history,
+        history: withoutRepeatedQuestion(history, request.question),
       },
       this.config.MAX_PROMPT_TOKENS,
     )
@@ -235,7 +241,15 @@ export class ChatService {
     })
     await this.history.append(turn.ownerId, record)
     yield { type: StreamEventType.Citations, citations: result.citations }
-    yield { type: StreamEventType.Done, outcome: result.outcome, usage: result.usage }
+    yield {
+      type: StreamEventType.Done,
+      outcome: result.outcome,
+      usage: result.usage,
+      retrieval:
+        retrieved === NO_RETRIEVAL
+          ? null
+          : { mode: request.mode, passages: retrieved.candidates.length },
+    }
   }
 
   private usageOf(

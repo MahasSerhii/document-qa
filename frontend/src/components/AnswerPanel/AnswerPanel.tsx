@@ -13,6 +13,7 @@ import { useI18n } from '@contexts/I18nContext'
 import { BUBBLE_ASSISTANT } from '@design-system/styles/chat.styles'
 import { FOOTER_LINE } from '@design-system/styles/app.styles'
 import { ChatStatus, type ChatState } from '@app-types/chat.types'
+import { MODE_LABELS } from '@constants/app.constants'
 import { segmentAnswer } from '@utils/answer-text'
 
 const USAGE_COST_DECIMALS = 5
@@ -66,6 +67,16 @@ export const AnswerPanel = ({ state }: AnswerPanelProps) => {
                 tokensOut: usage.tokensOut,
                 cost: usage.costUsd.toFixed(USAGE_COST_DECIMALS),
                 latency: Math.round(usage.latencyMs),
+              })}
+            </p>
+          )}
+        </Show>
+        <Show when={state.retrieval}>
+          {(retrieval) => (
+            <p className={FOOTER_LINE}>
+              {t('chat.retrieval', {
+                mode: t(MODE_LABELS[retrieval.mode]),
+                passages: retrieval.passages,
               })}
             </p>
           )}

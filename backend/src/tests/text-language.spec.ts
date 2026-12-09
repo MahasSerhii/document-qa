@@ -42,15 +42,15 @@ describe('detectTextSearchConfig', () => {
 })
 
 describe('prefix queries for languages without stemming', () => {
-  it('cuts the ending of long words so inflected forms still match', () => {
-    expect(buildPrefixTsQuery('faktury splatnost')).toBe('faktu:* | splatno:*')
+  it('cuts the ending of long Czech words so inflected forms still match', () => {
+    expect(buildPrefixTsQuery('faktury splatnost')).toBe('faktur:* | splatn:*')
   })
 
   it('keeps short words whole and builds both queries together', () => {
-    expect(buildPrefixTsQuery('cena plánu')).toBe('cena | plá:*')
+    expect(buildPrefixTsQuery('cena plánu')).toBe('cena | plán:*')
     expect(buildKeywordQuery('cena plánu')).toEqual({
       stemmed: 'cena | plánu',
-      prefix: 'cena | plá:*',
+      prefix: 'cena | plán:*',
     })
   })
 })

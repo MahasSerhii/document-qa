@@ -100,3 +100,43 @@ describe('citation support check', () => {
       expect(candidates[1]?.content).toContain(citation.quote)
   })
 })
+
+describe('figures and identifiers in a claim', () => {
+  const passage = 'The limit is MAX_DOCUMENTS and the price is 120 000 Kč. Backups last 30 days.'
+
+  it('accepts figures that the passage contains, however they are grouped', () => {
+    expect(isSupported('The price is 120000 Kč [1].', passage)).toBe(true)
+    expect(isSupported('Backups last 30 days [1].', passage)).toBe(true)
+  })
+
+  it('rejects a number the passage does not contain', () => {
+    expect(isSupported('Backups last 90 days [1].', passage)).toBe(false)
+    expect(isSupported('The price is 150 000 Kč [1].', passage)).toBe(false)
+  })
+
+  it('rejects an identifier the passage does not contain', () => {
+    expect(isSupported('The limit is MAX_UPLOADS [1].', passage)).toBe(false)
+    expect(isSupported('The limit is MAX_DOCUMENTS [1].', passage)).toBe(true)
+  })
+})
+
+describe('sources attached without markers', () => {
+  const passages = [
+    chunk(1, 'Backups run every night and are kept for 30 days in the cloud.'),
+    chunk(2, 'Support answers within one business day, Monday to Friday.'),
+  ]
+
+  it('attaches a passage only when one answer sentence is supported by it', () => {
+    const citations = resolveCitations(
+      'Backups run every night and are kept in the cloud. Weather is nice.',
+      passages,
+    )
+    expect(citations.map((citation) => citation.index)).toEqual([1])
+  })
+
+  it('attaches nothing when the answer contradicts the figures', () => {
+    expect(
+      resolveCitations('Backups run every night and are kept for 90 days in the cloud.', passages),
+    ).toEqual([])
+  })
+})

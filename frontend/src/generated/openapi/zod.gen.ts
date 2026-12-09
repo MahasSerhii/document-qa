@@ -21,6 +21,17 @@ export const zUsage = z.object({
     model: z.string()
 });
 
+export const zRetrievalMode = z.enum([
+    'keyword',
+    'vector',
+    'hybrid'
+]);
+
+export const zRetrievalInfo = z.object({
+    mode: zRetrievalMode,
+    passages: z.int().gte(0).lte(9007199254740991)
+});
+
 export const zErrorCode = z.enum([
     'VALIDATION_FAILED',
     'DOCUMENT_NOT_FOUND',
@@ -56,7 +67,8 @@ export const zStreamEvent = z.union([
     z.object({
         type: z.enum(['done']),
         outcome: zAnswerOutcome,
-        usage: zUsage
+        usage: zUsage,
+        retrieval: zRetrievalInfo.nullish()
     }),
     z.object({
         type: z.enum(['error']),
@@ -89,12 +101,6 @@ export const zSessionTurn = z.object({
 export const zChatHistory = z.object({
     turns: z.array(zSessionTurn).max(20)
 });
-
-export const zRetrievalMode = z.enum([
-    'keyword',
-    'vector',
-    'hybrid'
-]);
 
 export const zRetrievedChunk = z.object({
     chunkId: z.string(),

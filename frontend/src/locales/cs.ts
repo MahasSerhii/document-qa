@@ -45,6 +45,7 @@ export const cs: Record<MessageKey, string> = {
   'chat.citations.title': 'Zdroje',
   'chat.citation.page': 'strana {page}',
   'chat.usage': 'Tokeny: {tokensIn} vstup / {tokensOut} výstup, {cost} USD, {latency} ms',
+  'chat.retrieval': 'Hledání: {mode}, zkontrolováno pasáží: {passages}',
   'answer.notFound': 'Podle těchto dokumentů to nevím.',
   'dictation.start': 'Spustit diktování',
   'dictation.stop': 'Zastavit diktování',
