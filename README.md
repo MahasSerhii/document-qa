@@ -233,7 +233,6 @@ One command installs the packages and runs lint, typecheck and tests: `npm run v
 - Citation checks are lexical: word stems must overlap and every number and code-like name must appear in the passage. They do not prove that a claim is true, and a paraphrase can lose its citation. Without `[n]` markers a source is attached only when one answer sentence passes the same check.
 - Czech and Ukrainian are searched with a light ending-stripper and prefix matching (no full stemmer, irregular forms are missed); English and German use the PostgreSQL stemmers.
 - The e2e suite has four scenarios on the fake provider (upload and cite, refusal, retrieval mode shown, usage dialog and guide). Playwright is a dev dependency in the lockfile.
-- `.github/rulesets/protect-main.json` takes effect only after it is applied to the repository: `gh api --method POST repos/MahasSerhii/document-qa/rulesets --input .github/rulesets/protect-main.json` (needs admin rights), or Settings, Rules, Rulesets, Import.
 
 ## Cost and abuse controls
 
