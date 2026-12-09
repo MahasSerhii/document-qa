@@ -36,6 +36,13 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   [Locale.De]: 'DE',
 }
 
+export const LOCALE_NAMES: Record<Locale, string> = {
+  [Locale.En]: 'English',
+  [Locale.Uk]: 'Українська',
+  [Locale.Cs]: 'Čeština',
+  [Locale.De]: 'Deutsch',
+}
+
 export const STATUS_BADGES: Record<DocumentStatus, { variant: BadgeVariant; label: MessageKey }> = {
   [DocumentStatus.Pending]: { variant: BadgeVariant.Neutral, label: 'status.pending' },
   [DocumentStatus.Processing]: { variant: BadgeVariant.Info, label: 'status.processing' },

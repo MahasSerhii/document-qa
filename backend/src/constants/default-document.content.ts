@@ -20,7 +20,7 @@ You can ask this document anything about the app itself: the tech stack, the fea
 3. Search: your question is matched against the passages by keywords, by meaning (vectors) or by both (hybrid, the default).
 4. Guard: if no passage is similar enough, the app refuses without calling the model at all.
 5. Answer: the best passages are sent to the model with strict rules (use only these passages, cite them as [1], [2], reply NOT_FOUND if the answer is missing). The answer streams word by word.
-6. Citations: the server maps each [n] to a stored passage and quotes a verbatim sentence from it, so a citation can never point at text that does not exist. The server also checks that the cited passage shares words with the sentence that cites it: an unsupported citation is dropped, and an answer left with no supported citation is refused. Click a number or a source title to open the document with that passage highlighted.
+6. Citations: the server maps each [n] to a stored passage and quotes a verbatim sentence from it, so a citation can never point at text that does not exist. The server also checks that the cited passage shares words with the sentence that cites it: every number and code-like name in the sentence must also appear in the passage. An unsupported citation is dropped, and an answer left with no supported citation is refused. Click a number or a source title to open the document with that passage highlighted.
 
 ## Tech stack
 Frontend: Next.js 15 (App Router) and React 19, TypeScript in strict mode, Tailwind CSS 4, React Hook Form with Zod validation, Storybook 9 for the components, Vitest and Testing Library for tests.
@@ -29,11 +29,11 @@ Data: PostgreSQL 16 with the pgvector extension is the only data service. One da
 AI: the Vercel AI SDK (version 5) talks to OpenAI, Anthropic (Claude), Ollama for local models, or any OpenAI-compatible service. A built-in offline "fake" provider lets the whole app run without any key.
 Documents: a small Python service (FastAPI and PyMuPDF) reads PDFs and images, and runs Tesseract OCR in English, Ukrainian, Czech and German on pages that have no text layer; mammoth reads Word, a spreadsheet parser reads XLS and XLSX (up to ${SPREADSHEET_MAX_ROWS} rows), a Markdown and text reader and a safe web page fetcher complete the set. PDFs and images need this service; it starts together with the backend through make dev.
 API contract: the backend owns the Zod schemas and enums, and one command generates the frontend types from its OpenAPI document. The frontend has its own design system (one folder per component, each with a Storybook story) and translations. The parts are separate folders: backend (yarn), frontend (npm) and parser (Python).
-Quality: ESLint, Prettier, unit tests for the backend, the frontend and the parser (a test for every utility function is enforced), tests of the SQL against an in-memory PostgreSQL, a golden-question evaluation of retrieval (recall and refusal accuracy) in every test run, a Playwright end-to-end test, a code-review scanner, automatic dependency updates (Dependabot), and an ADR (architecture decision record) for each major decision.
+Quality: ESLint, Prettier, unit tests for the backend, the frontend and the parser (a test for every utility function is enforced), tests of the SQL against an in-memory PostgreSQL, a golden-question evaluation of retrieval (recall and refusal accuracy) in every test run, Playwright end-to-end tests (four scenarios), a code-review scanner, automatic dependency updates (Dependabot), and an ADR (architecture decision record) for each major decision.
 
 ## Features
 - Upload PDF, scanned PDF, images (PNG, JPG, WebP), DOCX, XLS, XLSX, Markdown and text files up to 10 MB, or add a public web page by address. Text in scans and images is recognised with Tesseract OCR.
-- Streamed answers with numbered citations and a stop button.
+- Streamed answers with numbered citations and a stop button. Under each answer a line shows the search mode and how many passages were checked, plus tokens, cost and time.
 - Preview of the whole document with numbered lines and the cited passage highlighted; web pages link to the original page.
 - Three retrieval modes: keyword, vector and hybrid.
 - Choose the model per question: server default, local Ollama models, ChatGPT, Claude or any OpenAI-compatible service with your own key. After you enter a key, the app asks the provider which models that key can use, so the list is always real and current.
@@ -41,9 +41,10 @@ Quality: ESLint, Prettier, unit tests for the backend, the frontend and the pars
 - A Usage button in the header shows calls, tokens and cost for today and this month, a 14-day chart of tokens and a bar for each model that was used. The totals are for the whole server.
 - Tokens are counted with tiktoken, to keep every prompt within a token budget and to estimate usage when a provider reports none.
 - Switch each document on or off as a source of answers, add a short description, search the list.
+- Greetings and thanks are answered without searching or calling a model. A repeated question gets a fresh answer, so switching the retrieval mode always runs a new search.
 - Chat view with an editable latest question, dictation by microphone, and four languages: English, Ukrainian, Czech and German.
 - Cost and abuse controls: usage log, monthly budget, document and file limits (size, pages, extracted text, unpacked size), input limits and a kill switch. Clear error messages appear as toasts, for example when the document limit is reached.
-- Privacy: emails and phone numbers are masked before text reaches a model.
+- Privacy: emails and phone numbers are masked before text reaches a model. A Privacy dialog in the footer explains what is stored. A feedback window opens every 10 minutes and prepares an email; nothing is saved on the server.
 
 ## Why these choices
 Hybrid retrieval: keyword search finds exact terms such as plan names, codes and numbers that embeddings blur, while vector search finds paraphrases that keywords miss. The two ranked lists are merged with reciprocal-rank fusion (k = 60), which needs no score normalisation between full-text rank and cosine similarity. The mode is a request parameter, so the evaluation script can compare all three on the same questions.
@@ -100,7 +101,7 @@ Emails and phone numbers found in documents are masked before text is sent to a 
 ## How to run it
 1. Install Node.js, Git, Docker Desktop and yarn 1 (the backend uses yarn, the frontend npm). On Windows, a step-by-step PowerShell guide is in the docs folder.
 2. Choose the AI setup with one command: offline (nothing to download), Ollama (free local models, about 6 GB) or OpenAI (your key).
-3. Start the backend with make dev (it starts PostgreSQL and the OCR parser in Docker), then the frontend with npm run dev, and open http://${LOCAL_HOST}:3000.
+3. Start the backend with make dev (it starts PostgreSQL and the OCR parser in Docker, then the API and the ingestion worker), then the frontend with npm run dev, and open http://${LOCAL_HOST}:3000.
 
 ## Questions to try
 - What technologies does this app use, and why?

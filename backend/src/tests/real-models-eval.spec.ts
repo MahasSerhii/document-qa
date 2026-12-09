@@ -16,6 +16,14 @@ const QUESTIONS: GoldenQuestion[] = [...GOLDEN_QUESTIONS, ...MULTILINGUAL_QUESTI
 const MODES = [RetrievalMode.Keyword, RetrievalMode.Vector, RetrievalMode.Hybrid]
 const EMBED_BATCH = 16
 const PERCENT = 100
+const THRESHOLD_START = 0.3
+const THRESHOLD_END = 0.9
+const THRESHOLD_STEP = 0.01
+const TABLE_EVERY = 5
+const MAX_FALSE_REFUSAL = 0.05
+const SCORE_DECIMALS = 3
+const LIST_SIZE = 6
+const QUESTION_WIDTH = 70
 const config = loadConfig()
 const provider = createProvider(config)
 
@@ -29,6 +37,47 @@ const embed = async (texts: string[]): Promise<number[][]> => {
 
 const percent = (value: number): string => `${(value * PERCENT).toFixed(0)}%`.padStart(5)
 const print = (line: string): void => void process.stdout.write(`${line}\n`)
+
+interface ScoredQuestion {
+  question: string
+  answerable: boolean
+  vector: number
+  keyword: number
+}
+
+const scoreQuestion = async (golden: GoldenQuestion): Promise<ScoredQuestion> => {
+  const vectorHits = await index.search(golden.question, RetrievalMode.Vector, 0)
+  const keywordHits = await index.search(golden.question, RetrievalMode.Keyword, 0)
+  return {
+    question: golden.question,
+    answerable: golden.evidence !== null,
+    vector: Math.max(0, ...vectorHits.candidates.map((candidate) => candidate.vectorScore ?? 0)),
+    keyword: Math.max(0, ...keywordHits.candidates.map((candidate) => candidate.keywordScore ?? 0)),
+  }
+}
+
+const refusalAt = (scored: ScoredQuestion[], threshold: number) => {
+  const answerable = scored.filter((item) => item.answerable)
+  const unanswerable = scored.filter((item) => !item.answerable)
+  return {
+    falseRefusal: share(
+      answerable.filter((item) => item.vector < threshold).length,
+      answerable.length,
+    ),
+    refusal: share(
+      unanswerable.filter((item) => item.vector < threshold).length,
+      unanswerable.length,
+    ),
+  }
+}
+
+const thresholds = (): number[] => {
+  const steps = Math.round((THRESHOLD_END - THRESHOLD_START) / THRESHOLD_STEP)
+  return Array.from({ length: steps + 1 }, (_, step) => THRESHOLD_START + step * THRESHOLD_STEP)
+}
+
+const describeItem = (item: ScoredQuestion): string =>
+  `  vector ${item.vector.toFixed(SCORE_DECIMALS)}  keyword ${item.keyword.toFixed(SCORE_DECIMALS)}  ${item.question.slice(0, QUESTION_WIDTH)}`
 
 let index: EvalIndex
 
@@ -67,10 +116,49 @@ describe(`retrieval with ${config.LLM_PROVIDER} embeddings (${config.LLM_EMBEDDI
       expect(recall(judged)).toBeGreaterThanOrEqual(0)
     }
   })
+
+  it('shows how well the vector score separates answerable from unanswerable questions', async () => {
+    const scored = await Promise.all(QUESTIONS.map(scoreQuestion))
+    const byScore = [...scored].sort((a, b) => b.vector - a.vector)
+    print(`\nconfigured MIN_RETRIEVAL_SCORE ${config.MIN_RETRIEVAL_SCORE}`)
+    print('\nunanswerable questions with the highest vector score (these should be refused):')
+    byScore
+      .filter((item) => !item.answerable)
+      .slice(0, LIST_SIZE)
+      .forEach((item) => print(describeItem(item)))
+    print('\nanswerable questions with the lowest vector score (these must not be refused):')
+    byScore
+      .filter((item) => item.answerable)
+      .slice(-LIST_SIZE)
+      .forEach((item) => print(describeItem(item)))
+    print('\nthreshold  false refusals  unanswerable refused')
+    const candidates = thresholds()
+    candidates
+      .filter((_, position) => position % TABLE_EVERY === 0)
+      .forEach((threshold) => {
+        const row = refusalAt(scored, threshold)
+        print(
+          `${threshold.toFixed(2)}       ${percent(row.falseRefusal)}           ${percent(row.refusal)}`,
+        )
+      })
+    const allowed = candidates.filter(
+      (threshold) => refusalAt(scored, threshold).falseRefusal <= MAX_FALSE_REFUSAL,
+    )
+    const best = allowed[allowed.length - 1]
+    if (best !== undefined) {
+      const row = refusalAt(scored, best)
+      print(
+        `\nhighest threshold with at most ${percent(MAX_FALSE_REFUSAL)} false refusals: ${best.toFixed(2)} (refuses ${percent(row.refusal)} of unanswerable)`,
+      )
+    }
+    expect(scored.length).toBeGreaterThan(0)
+  })
 })
 
 describe(`faithfulness judged by ${config.LLM_PROVIDER} (${config.LLM_CHAT_MODEL})`, () => {
   it('judges every answer against the passages it was given', async () => {
+    const unsupported: string[] = []
+    const wronglyAnswered: string[] = []
     const tally = { answerable: 0, supported: 0, unclear: 0, cited: 0, unanswerable: 0, refused: 0 }
     for (const golden of QUESTIONS) {
       const found = await index.search(
@@ -87,6 +175,7 @@ describe(`faithfulness judged by ${config.LLM_PROVIDER} (${config.LLM_CHAT_MODEL
       if (golden.evidence === null) {
         tally.unanswerable += 1
         tally.refused += refused ? 1 : 0
+        if (!refused) wronglyAnswered.push(golden.question)
         continue
       }
       tally.answerable += 1
@@ -94,6 +183,7 @@ describe(`faithfulness judged by ${config.LLM_PROVIDER} (${config.LLM_CHAT_MODEL
       tally.cited += resolveCitations(answer, found.candidates).length > 0 ? 1 : 0
       const texts = found.candidates.map((candidate) => candidate.content)
       const verdict = parseVerdict(await completeText(provider, judgePrompt(texts, answer)))
+      if (verdict !== Verdict.Supported) unsupported.push(`${verdict}: ${golden.question}`)
       tally.supported += verdict === Verdict.Supported ? 1 : 0
       tally.unclear += verdict === Verdict.Unclear ? 1 : 0
     }
@@ -104,6 +194,10 @@ describe(`faithfulness judged by ${config.LLM_PROVIDER} (${config.LLM_CHAT_MODEL
     print(
       `unanswerable ${tally.unanswerable}: refused ${percent(share(tally.refused, tally.unanswerable))}`,
     )
+    print('\nanswers the model judged not supported:')
+    unsupported.forEach((line) => print(`  ${line}`))
+    print('\nunanswerable questions that still got an answer:')
+    wronglyAnswered.forEach((line) => print(`  ${line}`))
     expect(tally.answerable).toBeGreaterThan(0)
   })
 })

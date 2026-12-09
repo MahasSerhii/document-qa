@@ -23,7 +23,7 @@ export const buttonVariants = cva(BUTTON_BASE, {
       [ButtonVariant.Danger]: 'bg-danger text-danger-foreground hover:bg-danger/90',
     },
     size: {
-      [ButtonSize.Sm]: 'h-8 px-4 text-sm',
+      [ButtonSize.Sm]: 'h-[38px] px-[1.05rem] text-[0.85rem]',
       [ButtonSize.Md]: 'h-10 px-5 text-sm',
       [ButtonSize.Lg]: 'h-12 px-6 text-base',
       [ButtonSize.Inline]: 'h-auto p-0 text-sm',

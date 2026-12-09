@@ -33,6 +33,12 @@ export const MicIcon = createIcon([
 export const StopIcon = createIcon(['M6 6h12v12H6z'])
 export const TrashIcon = createIcon(['M3 6h18', 'M8 6V4h8v2', 'M19 6l-1 14H6L5 6'])
 export const UploadIcon = createIcon(['M12 16V4', 'M7 9l5-5 5 5', 'M4 20h16'])
+export const GlobeIcon = createIcon([
+  'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+  'M3 12h18',
+  'M12 3c3 3 3 15 0 18',
+  'M12 3c-3 3-3 15 0 18',
+])
 export const ChevronDownIcon = createIcon(['M6 9l6 6 6-6'])
 export const InfoIcon = createIcon([
   'M12 16v-4',
