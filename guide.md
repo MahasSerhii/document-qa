@@ -503,3 +503,57 @@ Found and fixed:
 - `frontend/e2e/upload-ask-cite.spec.ts` plus `playwright.config.ts` and an `e2e` CI job (pgvector service, built API and frontend, fake provider). NOT run yet: it needs Docker, a browser and the built apps, so expect to fix selectors on the first CI run. `@playwright/test` is installed with `--no-save` in CI so the frontend lockfile stays untouched.
 - `INGEST_MODE=inline|separate` plus `backend/src/worker.ts` (`yarn worker`): in `separate` mode the API stops polling the queue and the worker process does the parsing and embedding. Default is `inline`. Limits: uploaded files must be reachable by both processes (same machine), and cron services (maintenance, cleanup) still run in both processes; they only delete expired rows, so this is harmless. The archive-bomb check (`MAX_UNZIPPED_BYTES`) already ran before parsing.
 
+## How to install packages and run every command (2026-12-09)
+Run from the project root unless a folder is named. Backend uses yarn 1, frontend uses npm, parser uses uv.
+
+### Install
+- Backend: `cd backend && yarn install` (after pulling new dependencies such as `js-tiktoken`, vitest 4 this is required).
+- Frontend: `cd frontend && npm ci`. If `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`, run `rm -rf node_modules && npm ci`.
+- Parser (Python): `uv sync` in the project root; needs the `tesseract` program with the eng, ukr, ces and deu language packs.
+- Playwright (optional, not in package.json): `cd frontend && npm i --no-save "@playwright/test@^1.51.1" && npx playwright install chromium`. Use `^1.51.1` because Next 15.5 has that peer range; `--no-save` keeps the lockfile unchanged and a later `npm ci` removes it, so repeat the command after `npm ci`.
+
+### Run the app
+- Backend: `cd backend && make dev` (starts PostgreSQL and the parser in Docker, then the API on 127.0.0.1:4000). Without make: `yarn db:setup`, then `yarn dev`.
+- Separate ingestion worker (optional): set `INGEST_MODE=separate` in `.env`, then run `yarn worker` in `backend` in a second terminal.
+- Frontend: `cd frontend && npm run dev` (http://127.0.0.1:3000).
+- Choose the AI setup: `npm run env:use -- <fake|ollama|openai>` from the root, or edit `.env`.
+
+### Checks and tests
+- Backend: `cd backend && yarn lint && yarn typecheck && yarn test` (includes the golden-question evaluation).
+- Frontend: `cd frontend && npm run lint && npm run typecheck && npm test`; `npm run build` for the production build.
+- Parser: `uv run pytest -q`, `uv run ruff check parser`, `uv run mypy parser/main.py` from the root.
+- API contract: `npm run generate:types` from the root after changing backend request or response schemas (cloud/CI only needs the root install).
+- End to end: start the backend, then `cd frontend && npm run build && npm run start` in another terminal, and in a third `E2E_SERVERS_RUNNING=1 npm run e2e`. The test adds a `vault.md` document to your local database.
+- Dependency audit: `cd backend && yarn audit --groups dependencies --level high`; `cd frontend && npm audit --omit=dev --audit-level=high`.
+- Reset the database: `cd backend && yarn db:reset`. Stop: `make stop`.
+- Bug/solution: after changing path aliases the Next dev server needs `rm -rf .next` and a restart.
+
+## Token usage in the app (2026-12-09)
+- Per answer, tokens, cost and latency were already shown under each answer (`chat.usage`). What was missing: totals. New footer button "Usage" opens `UsageDialog` with today and this month (calls, tokens in and out, cost), the month by kind (embeddings, answers, dictation) and the budget used (hidden when `MONTHLY_BUDGET_USD` is 0).
+- Backend: `GET /api/usage` (`UsageController`, `UsageService`, `UsageRepository.periodTotals`, pure `summarizeUsage` in `utils/usage-summary.ts`), schema `UsageSummary` in `api/responses/usage-summary.response.ts`. Frontend: `requests/usage.requests.ts`, `hooks/useUsageSummary.ts` (loads only while the dialog is open), `components/UsageDialog`, texts in en, cs, de, uk. Types were regenerated with `npm run generate:types`.
+- Limit: `llm_usage` has no owner column and the app has no accounts, so the numbers are for the whole server, not per visitor. The CLI report is still `make cost`.
+- Bug/solution: a dialog that renders `ErrorNotice` needs `ToastProvider` in its test, otherwise `useToast must be used inside ToastProvider`.
+
+## Usage in the header with charts and models (2026-12-09)
+- The Usage button moved from the footer to the header (chart icon). The dialog now has the totals table, a 14-day stacked tokens chart (in and out), bars per model this month (model name, kind, tokens, cost), the kinds table and the budget line. An empty month shows a short text instead of empty charts.
+- API `GET /api/usage` gained `monthByModel` and `daily` (14 zero-filled days from `generate_series`, so days without calls still show). Types regenerated.
+- New design-system component `BarChart` (columns or rows, stacked segments, own folder, story, test). No chart library: plain divs, so no new dependency and the lockfile stays unchanged.
+
+## Modals: fixed title and close button (2026-12-09)
+- Bug: the whole modal panel scrolled, so on long content (preview, settings, usage) the title and the close button scrolled away. Fix in the one shared `Modal`: the panel is `overflow-hidden`, the header (`MODAL_HEADER`) stays fixed with a bottom border, and only `MODAL_BODY` scrolls. Long titles are truncated with the full text in `title`. All six dialogs use this component, so none needed changes; a test checks the heading and close button are outside the scrolling body.
+
+## "Don't show this again" removed (2026-12-09)
+- Removed the checkbox, its text in all four languages, the `dontShowAgain` argument of `onClose` / `useWelcome().close`, and the permanent `localStorage` flag `document-qa.welcome-dismissed` (deleted from the browser on the next visit by `clearLegacyWelcomeFlag`).
+- The first-run guide still opens on the first visit, but only once per browser tab: a `sessionStorage` flag (`document-qa.welcome-seen`) is forgotten when the tab closes, like the API key. If you want it never to open by itself (header "Quick guide" only), delete the flag and the `useEffect` in `hooks/useWelcome.ts`.
+- E2E test sets the new session flag. Tests updated: `welcome-storage`, `useWelcome`, `WelcomeDialog` (checks there is no checkbox).
+
+## First-run guide opens on the button only (2026-12-09)
+- The guide no longer opens by itself. `useWelcome` only returns `open` and `close`; the `sessionStorage` "seen" flag and the read/write helpers are gone. `clearWelcomeFlags` (run once on load) deletes both old flags (`document-qa.welcome-dismissed` in localStorage, `document-qa.welcome-seen` in sessionStorage) left in browsers that used earlier versions.
+- Because the dialog is no longer an automatic first-run popup, the E2E test needs no flag. The documents card still tells new visitors to wait for the Ready status; the header "Quick guide" button is the only entry point.
+
+## Quality check and cleanup after the latest changes (2026-12-09)
+- Ran the code-review scanner (`check:fe`, `check:be`) on the device. Frontend: 7 findings, all in my new code: two inline conditionals (now `Show`), inline `style={{}}` in `BarChart` (the chart is now drawn as SVG `rect` attributes, no inline styles) and a long class string (named constants). Backend: usage SQL repeated the same sums (now one `sums()` helper and `MONTH_START`), and magic numbers in the About text (`DEFAULT_MAX_DOCUMENT_PAGES` moved to `documents.constants`, `LOCAL_HOST` in `api.constants`, both used by `main.ts` and the text). The scanner also lists colors from `frontend/storybook-static` (build output, not source); they are not in the src findings and the folder is not committed.
+- Left-over scan: no unused translation keys, all four languages have identical key sets, no remaining use of `pdf-parse`, the removed "don't show again" or the "seen" flag (only `clearWelcomeFlags`, which deletes the old browser keys). Two stale doc lines ("first-run guide opens by itself") fixed in the README and the Windows guide. Exported prop types with no other importer are a convention, not dead code. `put` in `requests/http.ts` is unused but documented as an intentional helper (STD-51 exception), so it stays.
+- "About this demo" now covers: Usage button, tiktoken and the token budget, per-language keyword search, the citation support check, golden-question evaluation, the optional separate worker, Quick guide on the button, and honest limits (keyword-only evaluation, estimated tokens, word-overlap citations). Its evidence phrases are used by the golden test, so keep them when you edit it.
+- Not done on purpose: `npx knip` (would download and run an extra tool); the unused-export scan was a plain script instead.
+

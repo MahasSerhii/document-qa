@@ -5,6 +5,7 @@ import {
   DEFAULT_MAX_PROMPT_TOKENS,
   HISTORY_MAX_MESSAGES,
 } from '../constants/chat.constants'
+import { DEFAULT_MAX_DOCUMENT_PAGES } from '../constants/documents.constants'
 
 const TRUE_FLAG = 'true'
 const FALSE_FLAG = 'false'
@@ -31,7 +32,6 @@ export enum NodeEnvironment {
 const DEFAULT_MAX_TOTAL_DOCUMENTS = 200
 const DEFAULT_MAX_UNZIPPED_BYTES = 52428800
 const DEFAULT_MAX_EXTRACTED_CHARS = 1000000
-const DEFAULT_MAX_DOCUMENT_PAGES = 300
 const DEFAULT_DOCUMENT_TTL_DAYS = 7
 const DEFAULT_QUERY_RETENTION_DAYS = 30
 

@@ -66,6 +66,7 @@ export const EyeIcon = createIcon([
 export const StarIcon = createIcon([
   'M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z',
 ])
+export const ChartIcon = createIcon(['M3 20h18', 'M6 16v-5', 'M11 16V6', 'M16 16v-8'])
 export const CloseIcon = createIcon(['M18 6 6 18', 'M6 6l12 12'])
 
 export const SendIcon = createIcon(['M22 2 11 13', 'M22 2 15 22l-4-9-9-4 20-7z'])

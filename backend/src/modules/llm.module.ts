@@ -13,6 +13,8 @@ import { ModelListerService } from '../services/model-lister.service'
 import { ModelsService } from '../services/models.service'
 import { OllamaProvider } from '../providers/ollama.provider'
 import { OpenAiProvider } from '../providers/openai.provider'
+import { UsageController } from '../api/controllers/usage.controller'
+import { UsageService } from '../services/usage.service'
 import { UsageRepository } from '../repositories/usage.repository'
 
 const createProvider = (config: AppConfig): LlmProvider => {
@@ -28,13 +30,14 @@ const createProvider = (config: AppConfig): LlmProvider => {
 
 @Global()
 @Module({
-  controllers: [ModelsController],
+  controllers: [ModelsController, UsageController],
   providers: [
     ChatModelResolver,
     ModelsService,
     ModelListerService,
     { provide: LlmProvider, useFactory: createProvider, inject: [APP_CONFIG] },
     UsageRepository,
+    UsageService,
     LlmService,
   ],
   exports: [LlmService, UsageRepository, ChatModelResolver],

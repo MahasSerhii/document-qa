@@ -8,11 +8,12 @@ import { cn } from '../utils/cn'
 import { CloseIcon } from '../Icons/Icons'
 import { Show } from '../Show/Show'
 import {
+  MODAL_BODY,
+  MODAL_HEADER,
   MODAL_OVERLAY,
   MODAL_PANEL,
   MODAL_SIZE,
   ModalSize,
-  ROW_BETWEEN,
   TEXT_HEADING,
 } from '../styles'
 
@@ -62,8 +63,8 @@ export const Modal = ({
           aria-labelledby={titleId}
           className={cn(MODAL_PANEL, MODAL_SIZE[size])}
         >
-          <div className={ROW_BETWEEN}>
-            <h2 id={titleId} className={TEXT_HEADING}>
+          <div className={MODAL_HEADER}>
+            <h2 id={titleId} className={cn(TEXT_HEADING, 'min-w-0 truncate')} title={title}>
               {title}
             </h2>
             <Button
@@ -75,7 +76,7 @@ export const Modal = ({
               <CloseIcon />
             </Button>
           </div>
-          {children}
+          <div className={MODAL_BODY}>{children}</div>
         </div>
       </div>
     </Show>

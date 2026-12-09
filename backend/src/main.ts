@@ -9,6 +9,7 @@ import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import type { NestFastifyApplication } from '@nestjs/platform-fastify'
 
+import { LOCAL_HOST } from './constants/api.constants'
 import { MILLISECONDS_PER_SECOND, SECONDS_PER_MINUTE } from './constants/time.constants'
 import { AppModule } from './modules/app.module'
 import { setupApiDocs } from './api/docs/swagger.setup'
@@ -22,7 +23,6 @@ import type { AppConfig } from './config/env.schema'
 const ONE_FILE = 1
 const REQUEST_TIMEOUT_MS = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND
 const CORS_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
-const LOCAL_ONLY = '127.0.0.1'
 const SELF = "'self'"
 const INLINE = "'unsafe-inline'"
 const SWAGGER_CSP = {
@@ -56,7 +56,7 @@ const bootstrap = async (): Promise<void> => {
   app.enableShutdownHooks()
   setupApiDocs(app)
 
-  await app.listen(config.API_PORT, LOCAL_ONLY)
+  await app.listen(config.API_PORT, LOCAL_HOST)
   logger.event('api_started', { port: config.API_PORT })
 }
 

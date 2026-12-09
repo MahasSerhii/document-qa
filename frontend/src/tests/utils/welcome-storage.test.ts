@@ -1,34 +1,22 @@
-import { WELCOME_STORAGE_KEY } from '@constants/app.constants'
+import { LEGACY_WELCOME_KEY, WELCOME_SEEN_KEY } from '@constants/app.constants'
 
-import { readWelcomeDismissed, writeWelcomeDismissed } from '@utils/welcome-storage'
+import { clearWelcomeFlags } from '@utils/welcome-storage'
 
 describe('welcome storage', () => {
-  beforeEach(() => window.localStorage.clear())
   afterEach(() => vi.restoreAllMocks())
 
-  it('is not dismissed on a first visit', () => {
-    expect(readWelcomeDismissed()).toBe(false)
-  })
-
-  it('remembers the dismissal', () => {
-    writeWelcomeDismissed()
-    expect(window.localStorage.getItem(WELCOME_STORAGE_KEY)).toBe('true')
-    expect(readWelcomeDismissed()).toBe(true)
-  })
-
-  it('ignores any other stored value', () => {
-    window.localStorage.setItem(WELCOME_STORAGE_KEY, 'yes')
-    expect(readWelcomeDismissed()).toBe(false)
+  it('removes the old "don\'t show again" and "seen" flags', () => {
+    window.localStorage.setItem(LEGACY_WELCOME_KEY, 'true')
+    window.sessionStorage.setItem(WELCOME_SEEN_KEY, 'true')
+    clearWelcomeFlags()
+    expect(window.localStorage.getItem(LEGACY_WELCOME_KEY)).toBeNull()
+    expect(window.sessionStorage.getItem(WELCOME_SEEN_KEY)).toBeNull()
   })
 
   it('works when the browser blocks storage', () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(() => {
       throw new Error('blocked')
     })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    expect(readWelcomeDismissed()).toBe(false)
-    expect(() => writeWelcomeDismissed()).not.toThrow()
+    expect(() => clearWelcomeFlags()).not.toThrow()
   })
 })

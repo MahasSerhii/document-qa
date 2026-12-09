@@ -138,6 +138,47 @@ export type ModelList = {
     models: Array<string>;
 };
 
+export type UsageSummary = {
+    today: UsageTotals;
+    month: UsageTotals;
+    monthByKind: Array<UsageByKind>;
+    monthByModel: Array<UsageByModel>;
+    daily: Array<UsageDay>;
+    monthlyBudgetUsd: number;
+};
+
+export type UsageTotals = {
+    calls: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+};
+
+export type UsageByKind = {
+    calls: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+    kind: string;
+};
+
+export type UsageByModel = {
+    calls: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+    kind: string;
+    model: string;
+};
+
+export type UsageDay = {
+    calls: number;
+    tokensIn: number;
+    tokensOut: number;
+    costUsd: number;
+    day: string;
+};
+
 export type TranscribeResponse = {
     text: string;
 };
@@ -189,6 +230,22 @@ export type ModelsControllerListResponses = {
 };
 
 export type ModelsControllerListResponse = ModelsControllerListResponses[keyof ModelsControllerListResponses];
+
+export type UsageControllerSummaryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/usage';
+};
+
+export type UsageControllerSummaryResponses = {
+    /**
+     * Success
+     */
+    200: UsageSummary;
+};
+
+export type UsageControllerSummaryResponse = UsageControllerSummaryResponses[keyof UsageControllerSummaryResponses];
 
 export type DocumentsControllerListData = {
     body?: never;

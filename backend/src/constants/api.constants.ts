@@ -4,6 +4,7 @@ export const DOCUMENT_DESCRIPTION_MAX_LENGTH = 200
 export const MODEL_NAME_MAX_LENGTH = 100
 export const MAX_AUDIO_SECONDS = 30
 export const HTTP_PROTOCOLS = ['http:', 'https:']
+export const LOCAL_HOST = '127.0.0.1'
 export const SESSION_HEADER = 'x-session-id'
 export const LLM_API_KEY_HEADER = 'x-llm-api-key'
 
@@ -16,5 +17,6 @@ export const API_ROUTES = {
   voiceTranscribe: '/api/voice/transcribe',
   models: '/api/models',
   modelsList: '/api/models/list',
+  usage: '/api/usage',
   health: '/api/health',
 } as const

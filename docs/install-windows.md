@@ -107,7 +107,7 @@ npm install
 npm run dev
 ```
 
-Open **http://127.0.0.1:3000**. The first-run guide opens by itself.
+Open **http://127.0.0.1:3000**. The **Quick guide** button in the header explains the first steps.
 
 ## 8. Try it
 

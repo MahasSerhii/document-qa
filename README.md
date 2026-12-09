@@ -90,7 +90,7 @@ If you skip this step, the first `make dev` creates `.env` from the offline pres
 4. If you chose a light model, tell the app which one: open `.env` and set `LLM_CHAT_MODEL=qwen2.5:3b` (or the model you pulled). Leave `LLM_EMBEDDING_MODEL=bge-m3` and `LLM_EMBEDDING_DIMENSIONS=1024` as they are.
 5. Check: `ollama list` shows `bge-m3` and your answer model, and `curl http://127.0.0.1:11434/api/tags` answers with JSON.
 
-The same Mac and Windows steps are in the first-run guide (**Quick guide** in the header).
+The same Mac and Windows steps are in the Quick guide (the **Quick guide** button in the header).
 
 Every model you pull also appears in the **Models** button of the app under Local, so you can switch between them without editing `.env`. Remove a model you no longer need with `ollama rm <name>`.
 
@@ -215,6 +215,7 @@ to the speech-to-text provider and is never stored.
 - **Citations:** each `[n]` must point to an existing passage whose words overlap with the sentence that cites it; otherwise the citation is dropped, and an answer with no supported citation is refused.
 - **Parser:** `uv run pytest` covers text PDFs, scanned PDFs, images, OCR in English, German, Czech and Ukrainian, the page limit and blank pages.
 - **End to end:** `frontend/e2e/` has a Playwright test (upload, ask, open the citation, refusal). It runs in the `e2e` CI job; run it locally with the API and frontend started, `npm i --no-save @playwright/test`, then `npm run e2e` in `frontend/`.
+- **Token usage:** each answer shows its tokens and cost; the footer "Usage" button shows today and this month for the whole server (`GET /api/usage`), and `make cost` prints a daily report.
 - **Dependencies:** Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
 - **Ingestion process:** by default the API works the ingestion queue itself. Set `INGEST_MODE=separate` and run `yarn worker` in `backend/` to move parsing and embedding to a second process.
 
@@ -227,10 +228,9 @@ to the speech-to-text provider and is never stored.
 
 ## Cost and abuse controls
 
-Every LLM call is logged (model, tokens, latency, estimated cost) and stored in `llm_usage`; `make cost` prints daily cost.
+Every LLM call is logged (model, tokens, latency, estimated cost) and stored in `llm_usage`; `make cost` prints daily cost, and the **Usage** button in the header shows today, this month, a 14-day token chart and the models used (`GET /api/usage`). Tokens are counted with `js-tiktoken` (`o200k_base`) to fit each prompt into `MAX_PROMPT_TOKENS` and to estimate usage when a provider reports none; counts for non-OpenAI models are estimates.
 Controls: per-visitor and total document quotas, input limits (file size, size after unpacking for Word and Excel files, pages, characters of text, question length, document count), a monthly budget cap that blocks LLM calls
 once reached, and a kill switch (`LLM_KILL_SWITCH=true`). Set a hard spending cap in the LLM provider's dashboard as well.
-Measured cost per query: not measured yet.
 
 ## Choosing the model in the UI
 
@@ -245,7 +245,7 @@ There are no predefined cloud models: once you type your key, the app asks the p
 
 ## First-run guide
 
-The first time you open the app, a welcome window explains the three steps (add a document, choose the model, ask). Tick "Don't show this again" to skip it; the **Quick guide** button in the header opens it again.
+The Quick guide window explains the three steps (add a document, choose the model, ask). It opens only when you press the **Quick guide** button in the header; nothing is stored about it.
 
 ## Chat view
 

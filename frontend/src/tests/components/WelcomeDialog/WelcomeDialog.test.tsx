@@ -36,23 +36,21 @@ describe('WelcomeDialog', () => {
     expect(screen.getByText(/ollama pull bge-m3/)).toBeInTheDocument()
   })
 
-  it('closes for this session only when the box is left unchecked', () => {
-    const { onClose } = setup()
-    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(onClose).toHaveBeenCalledWith(false)
+  it('has no "Don\'t show this again" checkbox', () => {
+    setup()
+    expect(screen.queryByRole('checkbox')).toBeNull()
   })
 
-  it('remembers the choice when "Don\'t show this again" is checked', () => {
+  it('closes with the main button', () => {
     const { onClose } = setup()
-    fireEvent.click(screen.getByRole('checkbox', { name: "Don't show this again" }))
     fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
-    expect(onClose).toHaveBeenCalledWith(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('closes and opens the model settings from the second step', () => {
     const { onClose, onConfigure } = setup()
     fireEvent.click(screen.getByRole('button', { name: 'Set up a model' }))
-    expect(onClose).toHaveBeenCalledWith(false)
+    expect(onClose).toHaveBeenCalledTimes(1)
     expect(onConfigure).toHaveBeenCalledTimes(1)
   })
 })
