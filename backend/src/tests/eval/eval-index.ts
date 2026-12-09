@@ -32,6 +32,10 @@ export interface EvalSearch {
   relevant: boolean
 }
 
+export type Embedder = (texts: string[]) => Promise<number[][]>
+
+export const hashEmbedder: Embedder = async (texts) => texts.map(hashEmbedding)
+
 export interface EvalIndex {
   db: PGlite
   chunkTexts: string[]
@@ -40,8 +44,11 @@ export interface EvalIndex {
 
 const allDocuments = [{ title: 'About this demo', text: DEFAULT_DOCUMENT_TEXT }, ...EVAL_CORPUS]
 
-export const buildEvalIndex = async (): Promise<EvalIndex> => {
-  const database = await createTestDatabase(EVAL_DIMENSIONS)
+export const buildEvalIndex = async (
+  embed: Embedder = hashEmbedder,
+  dimensions = EVAL_DIMENSIONS,
+): Promise<EvalIndex> => {
+  const database = await createTestDatabase(dimensions)
   const documents = new DocumentsRepository(database.pg)
   const retrieval = new RetrievalRepository(database.pg)
   const chunkTexts: string[] = []
@@ -59,7 +66,7 @@ export const buildEvalIndex = async (): Promise<EvalIndex> => {
     await documents.insertChunks(
       created.id,
       chunks,
-      chunks.map((chunk) => hashEmbedding(chunk.content)),
+      await embed(chunks.map((chunk) => chunk.content)),
       detectTextSearchConfig(source.text),
     )
     await documents.updateStatus(created.id, DocumentStatus.Ready)
@@ -69,7 +76,7 @@ export const buildEvalIndex = async (): Promise<EvalIndex> => {
     const vectorHits =
       mode === RetrievalMode.Keyword
         ? []
-        : await retrieval.searchVector(hashEmbedding(question), POOL, OWNER)
+        : await retrieval.searchVector((await embed([question]))[0] ?? [], POOL, OWNER)
     const keywordHits =
       mode === RetrievalMode.Vector
         ? []

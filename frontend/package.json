@@ -12,6 +12,7 @@
     "generate:types": "openapi-ts",
     "test": "vitest run",
     "e2e": "playwright test",
+    "verify": "npm ci && npm run lint && npm run typecheck && npm test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
     "lint": "eslint .",

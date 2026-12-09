@@ -57,7 +57,7 @@ const bootstrap = async (): Promise<void> => {
   setupApiDocs(app)
 
   await app.listen(config.API_PORT, LOCAL_HOST)
-  logger.event('api_started', { port: config.API_PORT })
+  logger.event('api_started', { port: config.API_PORT, ingestMode: config.INGEST_MODE })
 }
 
 bootstrap().catch((error: Error) => {

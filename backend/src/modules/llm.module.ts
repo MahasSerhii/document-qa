@@ -17,7 +17,7 @@ import { UsageController } from '../api/controllers/usage.controller'
 import { UsageService } from '../services/usage.service'
 import { UsageRepository } from '../repositories/usage.repository'
 
-const createProvider = (config: AppConfig): LlmProvider => {
+export const createProvider = (config: AppConfig): LlmProvider => {
   switch (config.LLM_PROVIDER) {
     case LlmProviderName.OpenAi:
       return new OpenAiProvider(config)

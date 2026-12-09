@@ -47,7 +47,7 @@ export const EnvSchema = z
     LLM_BASE_URL: z.string().default(''),
     OLLAMA_BASE_URL: z.string().default(''),
     PARSER_URL: z.string().default(''),
-    INGEST_MODE: z.enum(IngestMode).default(IngestMode.Inline),
+    INGEST_MODE: z.enum(IngestMode).default(IngestMode.Separate),
     LLM_CHAT_MODEL: z.string().min(1),
     LLM_EMBEDDING_MODEL: z.string().min(1),
     LLM_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive(),

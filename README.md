@@ -211,13 +211,15 @@ to the speech-to-text provider and is never stored.
 
 ## Quality checks
 
+One command installs the packages and runs lint, typecheck and tests: `npm run verify:be` (backend, yarn), `npm run verify:fe` (frontend, `npm ci`) or `npm run verify` for both, from the project root. Inside `backend/` use `yarn verify`, inside `frontend/` use `npm run verify`. The first run needs network access; e2e and `check:fe` / `check:be` stay separate commands.
+
 - **Golden questions:** `backend/src/tests/eval/golden-questions.ts` holds answerable and unanswerable questions about the built-in document. `retrieval-eval.spec.ts` runs them through real SQL keyword search (PGlite) in every `yarn test` and fails when recall (evidence passage in the top 6), refusal accuracy or the false-refusal rate drops below a floor. It measures keyword retrieval only: vector and hybrid quality depends on the embedding model, which CI does not call.
 - **Citations:** each `[n]` must point to an existing passage whose word stems overlap with the sentence that cites it and that contains every number and code-like name of that sentence; otherwise the citation is dropped, and an answer with no supported citation is refused.
 - **Parser:** `uv run pytest` covers text PDFs, scanned PDFs, images, OCR in English, German, Czech and Ukrainian, the page limit and blank pages.
 - **End to end:** `frontend/e2e/` has a Playwright test (upload, ask, open the citation, refusal). It runs in the `e2e` CI job; run it locally with the API and frontend started, `npm ci` and `npx playwright install chromium` in `frontend/`, then `npm run e2e`.
 - **Token usage:** each answer shows its tokens and cost; the header "Usage" button shows today and this month for the whole server (`GET /api/usage`), and `make cost` prints a daily report.
 - **Dependencies:** Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
-- **Ingestion process:** by default the API works the ingestion queue itself. Set `INGEST_MODE=separate` and run `yarn worker` in `backend/` to move parsing and embedding to a second process.
+- **Ingestion process:** parsing and embedding run in a separate worker process by default (`INGEST_MODE=separate`). `yarn dev` and `yarn start` in `backend/` launch the API and the worker together (`scripts/run-api-and-worker.mjs`); `yarn start:api` starts the API alone, and `yarn worker` the worker alone. Set `INGEST_MODE=inline` to let the API work the queue itself in one process. If you start only the API in separate mode, uploads stay pending.
 
 ## Limitations and next steps
 
@@ -225,6 +227,7 @@ to the speech-to-text provider and is never stored.
 - The ownership SQL (documents, search, quotas, expiry) is tested against an in-process PostgreSQL with pgvector (PGlite); the rest of the data layer was checked by type-checking and unit tests only. Run `make dev` and upload a few documents first.
 - There are no accounts: each browser makes a random visitor id (kept in `localStorage`, sent as `x-session-id`) and sees the built-in document plus its own files only. Clearing the browser data loses access to those files; they are deleted automatically after `DOCUMENT_TTL_DAYS` anyway. The id is a bearer secret, so anyone who gets it can act as that visitor. Limits: `MAX_DOCUMENTS` per visitor, `MAX_TOTAL_DOCUMENTS` overall, rate limits per IP.
 - Read-aloud mode (stretch goal) is not built.
+- **Real-model evaluation (optional):** `yarn eval:real` in `backend/` runs the same questions with the embedding model from your `.env` (keyword, vector and hybrid recall and refusals) and asks your chat model to judge whether each answer is supported by its passages. It needs a working provider such as Ollama or OpenAI, makes many model calls, and the verdicts come from a model, so treat them as a signal. It is not part of `yarn test` or CI.
 - The retrieval evaluation is a regression guard: five small documents in four languages, keyword and hybrid modes, and vector recall with a simple word-hash embedder. It does not measure your real embedding model or whether LLM answers are faithful.
 - Citation checks are lexical: word stems must overlap and every number and code-like name must appear in the passage. They do not prove that a claim is true, and a paraphrase can lose its citation. Without `[n]` markers a source is attached only when one answer sentence passes the same check.
 - Czech and Ukrainian are searched with a light ending-stripper and prefix matching (no full stemmer, irregular forms are missed); English and German use the PostgreSQL stemmers.

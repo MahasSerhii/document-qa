@@ -9,6 +9,9 @@
   },
   "scripts": {
     "install:all": "yarn --cwd backend install && npm --prefix frontend install",
+    "verify:be": "yarn --cwd backend verify",
+    "verify:fe": "npm --prefix frontend run verify",
+    "verify": "npm run verify:be && npm run verify:fe",
     "build": "yarn --cwd backend build && npm --prefix frontend run build",
     "lint": "yarn --cwd backend lint && npm --prefix frontend run lint",
     "format": "yarn --cwd backend format && npm --prefix frontend run format",
