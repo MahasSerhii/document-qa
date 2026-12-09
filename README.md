@@ -2,11 +2,9 @@
 
 Upload documents or paste a public URL, ask a question, and get a streamed answer with numbered citations that open the exact source passage. When the documents do not contain the answer, the app says so instead of guessing.
 
-[![CI](https://github.com/OWNER/document-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/OWNER/document-qa/actions/workflows/ci.yml)
+[![CI](https://github.com/MahasSerhii/document-qa/actions/workflows/ci.yml/badge.svg)](https://github.com/MahasSerhii/document-qa/actions/workflows/ci.yml)
 
-**Live demo:** not deployed yet. **Demo video:** not recorded yet.
-
-> Replace `OWNER` in the badge URL and add the demo links once they exist.
+A local-machine demo: it runs on your computer and is not deployed anywhere.
 
 ## Architecture
 
@@ -50,7 +48,7 @@ Yarn 1 is needed for the backend (`npm install -g yarn@1.22.22`, check with `yar
 ### 2. Get the code
 
 ```sh
-git clone https://github.com/OWNER/document-qa.git
+git clone https://github.com/MahasSerhii/document-qa.git
 cd document-qa
 ```
 
@@ -211,6 +209,15 @@ before text is sent to the model (configurable with `PII_MASKING_ENABLED`, count
 available, which may send audio to the browser vendor; otherwise audio goes to `POST /api/voice/transcribe`, is forwarded
 to the speech-to-text provider and is never stored.
 
+## Quality checks
+
+- **Golden questions:** `backend/src/tests/eval/golden-questions.ts` holds answerable and unanswerable questions about the built-in document. `retrieval-eval.spec.ts` runs them through real SQL keyword search (PGlite) in every `yarn test` and fails when recall (evidence passage in the top 6), refusal accuracy or the false-refusal rate drops below a floor. It measures keyword retrieval only: vector and hybrid quality depends on the embedding model, which CI does not call.
+- **Citations:** each `[n]` must point to an existing passage whose words overlap with the sentence that cites it; otherwise the citation is dropped, and an answer with no supported citation is refused.
+- **Parser:** `uv run pytest` covers text PDFs, scanned PDFs, images, OCR in English, German, Czech and Ukrainian, the page limit and blank pages.
+- **End to end:** `frontend/e2e/` has a Playwright test (upload, ask, open the citation, refusal). It runs in the `e2e` CI job; run it locally with the API and frontend started, `npm i --no-save @playwright/test`, then `npm run e2e` in `frontend/`.
+- **Dependencies:** Dependabot opens weekly update pull requests (`.github/dependabot.yml`).
+- **Ingestion process:** by default the API works the ingestion queue itself. Set `INGEST_MODE=separate` and run `yarn worker` in `backend/` to move parsing and embedding to a second process.
+
 ## Limitations and next steps
 
 - This is a demo for your own computer: the API listens on `127.0.0.1` only, there is no hosting setup (no production compose file, reverse proxy or HTTPS), and no accounts. The CI workflow is written but has not run on GitHub yet.
@@ -246,7 +253,7 @@ Questions and answers form a conversation. The newest question has an edit (penc
 
 ## Document parser (Python)
 
-`parser/` is a small FastAPI service (one file, `main.py`). The backend sends PDFs and images to `POST /parse`; it answers with the text of each page. Pages without a text layer (scans, photos) are read with OCR (Tesseract; English, Ukrainian, Czech, German). It starts with `make dev` (Docker) and listens on `PARSER_PORT` (default 8000). Set `PARSER_URL=` to empty in `.env` to run without it: PDFs then use the built-in reader and images are refused. Tests: `uv sync && uv run pytest` from the project root (needs the `tesseract` program). Dependencies, Ruff and mypy settings are in the root `pyproject.toml`, pinned in `uv.lock`.
+`parser/` is a small FastAPI service (one file, `main.py`). The backend sends PDFs and images to `POST /parse`; it answers with the text of each page. Pages without a text layer (scans, photos) are read with OCR (Tesseract; English, Ukrainian, Czech, German). It starts with `make dev` (Docker) and listens on `PARSER_PORT` (default 8000). PDFs and images are refused when `PARSER_URL` is empty, so keep the service running. Tests: `uv sync && uv run pytest` from the project root (needs the `tesseract` program). Dependencies, Ruff and mypy settings are in the root `pyproject.toml`, pinned in `uv.lock`.
 
 ## License
 

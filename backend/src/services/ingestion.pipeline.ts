@@ -18,6 +18,7 @@ import { assertArchiveWithinLimits, assertTextWithinLimits } from '../utils/docu
 import { PARSERS } from '../utils/document-parsers'
 import { REMOTE_EXTENSIONS, parseWithService } from '../utils/remote-parser'
 import { chunkPages } from '../utils/chunker'
+import { detectTextSearchConfig } from '../utils/text-language'
 import { maskPii, totalMasked } from '../utils/pii-masker'
 import { UrlFetcherService } from './url-fetcher.service'
 
@@ -94,7 +95,8 @@ export class IngestionPipeline {
       const batch = await this.llm.embed(inputs.slice(start, start + EMBED_BATCH_SIZE))
       embeddings.push(...batch.value)
     }
-    await this.documents.insertChunks(documentId, chunks, embeddings)
+    const searchConfig = detectTextSearchConfig(chunks.map((chunk) => chunk.content).join(' '))
+    await this.documents.insertChunks(documentId, chunks, embeddings, searchConfig)
   }
 
   private maskForModel(text: string): string {

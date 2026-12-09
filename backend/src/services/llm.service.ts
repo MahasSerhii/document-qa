@@ -17,6 +17,7 @@ import type {
   TranscribeInput,
 } from '../models/llm.models'
 import { UsageRepository } from '../repositories/usage.repository'
+import { countPromptTokens, countTexts, countTokens } from '../utils/token-counter'
 
 export interface MeteredResult<Value> {
   value: Value
@@ -53,7 +54,7 @@ export class LlmService {
     await this.assertAvailable()
     const startedAt = nowMs()
     const result = await this.guard<EmbedResult>(() => this.provider.embed(texts))
-    const usage = { tokensIn: result.tokens, tokensOut: 0 }
+    const usage = { tokensIn: result.tokens > 0 ? result.tokens : countTexts(texts), tokensOut: 0 }
     const costUsd = await this.meter(
       UsageKind.Embedding,
       this.config.LLM_EMBEDDING_MODEL,
@@ -71,12 +72,25 @@ export class LlmService {
     const stream: ChatStream = own
       ? own.stream(prompt, signal)
       : this.provider.streamChat(prompt, signal)
+    let written = ''
+    const textStream = (async function* () {
+      for await (const piece of stream.textStream) {
+        written += piece
+        yield piece
+      }
+    })()
     const finish = async (): Promise<MeteredResult<null>> => {
-      const usage = await this.guard<TokenUsage>(() => stream.usage(), Boolean(own))
+      const reported = await this.guard<TokenUsage>(() => stream.usage(), Boolean(own))
+      const usage = this.withEstimate(reported, prompt, written)
       const costUsd = own ? 0 : await this.meter(UsageKind.Chat, model, usage, startedAt)
       return { value: null, usage, costUsd }
     }
-    return { textStream: stream.textStream, finish, model }
+    return { textStream, finish, model }
+  }
+
+  private withEstimate(reported: TokenUsage, prompt: ChatPrompt, written: string): TokenUsage {
+    if (reported.tokensIn > 0 || reported.tokensOut > 0) return reported
+    return { tokensIn: countPromptTokens(prompt), tokensOut: countTokens(written) }
   }
 
   async transcribe(input: TranscribeInput): Promise<string> {

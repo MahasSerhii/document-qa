@@ -98,3 +98,75 @@ describe('LlmService provider failures', () => {
     expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('ECONNREFUSED'))
   })
 })
+
+describe('LlmService token estimates', () => {
+  const build = (reported: { tokensIn: number; tokensOut: number }, embedTokens = 0) => {
+    const provider = {
+      embed: async () => ({ vectors: [[1]], tokens: embedTokens }),
+      streamChat: () => ({
+        textStream: (async function* () {
+          yield 'Backups run '
+          yield 'nightly [1].'
+        })(),
+        usage: async () => reported,
+      }),
+    } as unknown as LlmProvider
+    const record = vi.fn()
+    const usage = {
+      monthToDateCostUsd: async () => 0,
+      record,
+    } as unknown as UsageRepository
+    const logger = { error: vi.fn(), event: vi.fn() }
+    const settings = {
+      MONTHLY_BUDGET_USD: 10,
+      LLM_KILL_SWITCH: false,
+      LLM_CHAT_MODEL: 'm',
+      LLM_EMBEDDING_MODEL: 'e',
+      LLM_PRICE_INPUT_PER_MTOK: 1,
+      LLM_PRICE_OUTPUT_PER_MTOK: 1,
+      LLM_PRICE_EMBED_PER_MTOK: 1,
+    } as AppConfig
+    return {
+      service: new LlmService(provider, usage, logger as unknown as AppLogger, settings),
+      record,
+    }
+  }
+
+  const drain = async (stream: { textStream: AsyncIterable<string> }) => {
+    for await (const piece of stream.textStream) void piece
+  }
+
+  it('counts the prompt and the answer itself when the provider reports no usage', async () => {
+    const { service, record } = build({ tokensIn: 0, tokensOut: 0 })
+    const stream = await service.streamChat(
+      {
+        system: 'Answer from the passages.',
+        user: 'Passages: backups run nightly. Question: when?',
+      },
+      new AbortController().signal,
+    )
+    await drain(stream)
+    const metered = await stream.finish()
+    expect(metered.usage.tokensIn).toBeGreaterThan(10)
+    expect(metered.usage.tokensOut).toBeGreaterThan(3)
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({ tokensIn: metered.usage.tokensIn }),
+    )
+  })
+
+  it('keeps the numbers the provider reports', async () => {
+    const { service } = build({ tokensIn: 123, tokensOut: 45 })
+    const stream = await service.streamChat(
+      { system: 's', user: 'u' },
+      new AbortController().signal,
+    )
+    await drain(stream)
+    expect((await stream.finish()).usage).toEqual({ tokensIn: 123, tokensOut: 45 })
+  })
+
+  it('counts embedding tokens itself when the provider reports none', async () => {
+    const { service } = build({ tokensIn: 0, tokensOut: 0 }, 0)
+    const result = await service.embed(['hello world', 'hello world'])
+    expect(result.usage.tokensIn).toBe(4)
+  })
+})

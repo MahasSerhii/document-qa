@@ -20,12 +20,7 @@ import type { ChatSession, ModelOutcome, Turn } from '../models/chat.models'
 
 import { ChatHistoryService, toMessages } from './chat-history.service'
 import { resolveCitations } from '../utils/citation.builder'
-import {
-  buildPrompt,
-  latestMessages,
-  NOT_FOUND_SENTINEL,
-  searchQuery,
-} from '../utils/prompt.builder'
+import { fitPrompt, latestMessages, NOT_FOUND_SENTINEL, searchQuery } from '../utils/prompt.builder'
 import { QueriesRepository } from '../repositories/queries.repository'
 import { SentinelGate } from '../utils/sentinel-gate'
 import { detectSmallTalk } from '../utils/small-talk.detector'
@@ -87,13 +82,16 @@ export class ChatService {
     if (retrieved.topRelevance === 0) {
       return { queryId, events: this.refuse(turn) }
     }
-    const prompt = buildPrompt({
-      question: request.question,
-      candidates: retrieved.candidates,
-      maskText: (text) => this.maskForModel(text),
-      language: request.language,
-      history,
-    })
+    const { prompt } = fitPrompt(
+      {
+        question: request.question,
+        candidates: retrieved.candidates,
+        maskText: (text) => this.maskForModel(text),
+        language: request.language,
+        history,
+      },
+      this.config.MAX_PROMPT_TOKENS,
+    )
     const stream = await this.llm.streamChat(prompt, signal, own)
     return { queryId, events: this.answer(turn, stream) }
   }

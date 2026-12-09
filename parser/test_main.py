@@ -1,4 +1,5 @@
 import io
+import subprocess
 from http import HTTPStatus
 
 import pymupdf
@@ -6,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 
+import main
 from main import app
 
 client = TestClient(app)
@@ -59,3 +61,39 @@ def test_reads_a_scanned_pdf_with_ocr():
 def test_rejects_unknown_type_and_broken_file():
     assert post("a.exe", b"MZ").status_code == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
     assert post("a.pdf", b"not a pdf").status_code == HTTPStatus.UNPROCESSABLE_ENTITY
+
+
+def installed_languages() -> set[str]:
+    listing = subprocess.run(
+        ["tesseract", "--list-langs"], capture_output=True, text=True, check=False
+    ).stdout
+    return {line.strip() for line in listing.splitlines()[1:]}
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "expected"),
+    [
+        ("deu", "GRÖSSE ÜBER STRASSE", "STRASSE"),
+        ("ces", "FAKTURA ČÍSLO 2024", "FAKTURA"),
+        ("ukr", "РАХУНОК ЗА ПОСЛУГИ", "РАХУНОК"),
+    ],
+)
+def test_reads_text_in_each_supported_language(language, text, expected):
+    if language not in installed_languages():
+        pytest.skip(f"tesseract language data for {language} is not installed")
+    body = post("scan.png", picture(text, "PNG")).json()
+    assert expected in body["pages"][0]["text"].upper()
+
+
+def test_stops_at_the_page_limit(monkeypatch):
+    monkeypatch.setattr(main, "MAX_PAGES", 2)
+    body = post("long.pdf", text_pdf("one one", "two two", "three three")).json()
+    assert [page["page"] for page in body["pages"]] == [1, 2]
+
+
+def test_a_blank_page_gives_empty_text_not_an_error():
+    blank = pymupdf.open()
+    blank.new_page()
+    response = post("blank.pdf", blank.tobytes())
+    assert response.status_code == HTTPStatus.OK
+    assert response.json()["pages"][0]["text"].strip() == ""

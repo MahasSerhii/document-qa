@@ -1,4 +1,4 @@
-import { resolveCitations, buildCitations } from '../utils/citation.builder'
+import { resolveCitations, buildCitations, isSupported } from '../utils/citation.builder'
 
 import { chunk } from './candidate.fixture'
 
@@ -24,7 +24,9 @@ describe('buildCitations', () => {
   })
 
   it('deduplicates repeated markers', () => {
-    expect(buildCitations('A [2] and again [2].', candidates)).toHaveLength(1)
+    expect(
+      buildCitations('Support answers within one day [2] and again [2].', candidates),
+    ).toHaveLength(1)
   })
 })
 
@@ -49,5 +51,52 @@ describe('resolveCitations', () => {
     expect(
       resolveCitations('They offer cloud hosting, consulting and training worldwide.', passages),
     ).toEqual([])
+  })
+})
+
+describe('citation support check', () => {
+  const candidates = [
+    chunk(1, 'Backups run every night and are kept for 30 days in the cloud.'),
+    chunk(2, 'Support answers within one business day, Monday to Friday.'),
+  ]
+
+  it('accepts a sentence its passage supports, also in another word form', () => {
+    expect(
+      isSupported(
+        'Backups are kept for thirty days in the cloud [1].',
+        candidates[0]?.content ?? '',
+      ),
+    ).toBe(true)
+    expect(isSupported('The backup runs nightly [1].', candidates[0]?.content ?? '')).toBe(true)
+  })
+
+  it('rejects a sentence whose passage says something else', () => {
+    expect(
+      isSupported('Refunds are paid within fourteen days [2].', candidates[1]?.content ?? ''),
+    ).toBe(false)
+  })
+
+  it('drops a citation that points at the wrong passage and keeps the right one', () => {
+    const citations = buildCitations(
+      'Backups are kept for 30 days [1]. Refunds are paid within fourteen days [2].',
+      candidates,
+    )
+    expect(citations.map((citation) => citation.index)).toEqual([1])
+  })
+
+  it('refuses an answer where every citation is unsupported', () => {
+    expect(resolveCitations('Refunds are paid within fourteen days [2].', candidates)).toEqual([])
+  })
+
+  it('judges nothing when a sentence has no content words', () => {
+    expect(isSupported('Yes [1].', candidates[0]?.content ?? '')).toBe(true)
+  })
+
+  it('always quotes text that exists verbatim in the passage', () => {
+    for (const citation of buildCitations(
+      'Support answers within one business day [2].',
+      candidates,
+    ))
+      expect(candidates[1]?.content).toContain(citation.quote)
   })
 })

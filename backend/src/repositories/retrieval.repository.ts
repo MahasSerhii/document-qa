@@ -3,6 +3,7 @@ import { DocumentStatus } from '../constants/api.enums'
 import { RetrievalSource } from '../constants/enums.constants'
 
 import { PgService } from '../services/pg.service'
+import type { KeywordQuery } from '../utils/tsquery.util'
 import { toVectorLiteral } from '../utils/vector.util'
 
 import type { Candidate } from '../models/retrieval.models'
@@ -47,20 +48,24 @@ export class RetrievalRepository {
     return rows.map((row) => toCandidate(row, RetrievalSource.Vector))
   }
 
-  async searchKeyword(tsQuery: string, limit: number, ownerId: string): Promise<Candidate[]> {
-    if (!tsQuery) return []
+  async searchKeyword(query: KeywordQuery, limit: number, ownerId: string): Promise<Candidate[]> {
+    if (!query.stemmed) return []
     const rows = await this.db.query<CandidateRow>(
       `SELECT c.id AS chunk_id, c.document_id, d.title AS document_title, c.content, c.page,
               ts_rank_cd(c.tsv, q.query, $4)::float AS score
        FROM chunks c
        JOIN documents d ON d.id = c.document_id
        LEFT JOIN document_prefs p ON p.document_id = d.id AND p.owner_id = $5
-       CROSS JOIN to_tsquery('english', $1) AS q(query)
+       CROSS JOIN LATERAL (
+         SELECT CASE WHEN c.ts_config = 'simple'::regconfig
+                     THEN to_tsquery('simple', $6)
+                     ELSE to_tsquery(c.ts_config, $1) END AS query
+       ) AS q
        WHERE c.tsv @@ q.query AND d.status = $3 AND COALESCE(p.is_active, d.is_active)
          AND (d.owner_id = $5 OR d.is_default)
        ORDER BY score DESC
        LIMIT $2`,
-      [tsQuery, limit, DocumentStatus.Ready, FULL_TEXT_NORMALISATION, ownerId],
+      [query.stemmed, limit, DocumentStatus.Ready, FULL_TEXT_NORMALISATION, ownerId, query.prefix],
     )
     return rows.map((row) => toCandidate(row, RetrievalSource.Keyword))
   }

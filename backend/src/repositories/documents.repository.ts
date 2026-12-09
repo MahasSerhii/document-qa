@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { DocumentSourceType, DocumentStatus } from '../constants/api.enums'
 import type { DocumentDto, DocumentPreview } from '../api/responses/document.response'
 
+import { TextSearchConfig } from '../utils/text-language'
 import { toVectorLiteral } from '../utils/vector.util'
 import { PgService } from '../services/pg.service'
 
@@ -228,10 +229,12 @@ export class DocumentsRepository {
     documentId: string,
     chunks: TextChunk[],
     embeddings: number[][],
+    searchConfig: TextSearchConfig = TextSearchConfig.English,
   ): Promise<void> {
     await this.db.query(
-      `INSERT INTO chunks (document_id, content, page, position, embedding)
-       SELECT $1::uuid, t.content, t.page, t.position, t.embedding::vector
+      `INSERT INTO chunks (document_id, content, page, position, embedding, ts_config, tsv)
+       SELECT $1::uuid, t.content, t.page, t.position, t.embedding::vector, $6::regconfig,
+              to_tsvector($6::regconfig, t.content)
        FROM unnest($2::text[], $3::int[], $4::int[], $5::text[]) AS t(content, page, position, embedding)`,
       [
         documentId,
@@ -239,6 +242,7 @@ export class DocumentsRepository {
         chunks.map((chunk) => chunk.page),
         chunks.map((chunk) => chunk.position),
         embeddings.map(toVectorLiteral),
+        searchConfig,
       ],
     )
   }

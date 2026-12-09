@@ -107,7 +107,9 @@ describe('document ownership in SQL', () => {
     const titles = async (owner: string) =>
       (await retrieval.searchVector([1, 0, 0], 10, owner)).map((hit) => hit.documentTitle).sort()
     const keyword = async (owner: string) =>
-      (await retrieval.searchKeyword('pricing', 10, owner)).map((hit) => hit.documentTitle).sort()
+      (await retrieval.searchKeyword({ stemmed: 'pricing', prefix: 'pric:*' }, 10, owner))
+        .map((hit) => hit.documentTitle)
+        .sort()
     expect(await titles(ALICE)).toEqual(['Built-in', 'alice-notes'])
     expect(await titles(BOB)).toEqual(['Built-in', 'bob-notes'])
     expect(await keyword(BOB)).toEqual(['Built-in', 'bob-notes'])
