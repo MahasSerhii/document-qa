@@ -39,7 +39,7 @@
     "pino": "^9.0.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0",
-    "undici": "^6.29.2",
+    "undici": "^8.14.1",
     "zod": "^4.0.0"
   },
   "devDependencies": {
@@ -58,7 +58,7 @@
   "resolutions": {
     "esbuild": "0.28.2",
     "postcss": "^8.5.34",
-    "undici": "^6.29.2"
+    "undici": "^8.14.1"
   },
   "packageManager": "yarn@1.22.22",
   "engines": {}
