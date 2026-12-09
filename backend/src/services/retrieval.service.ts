@@ -9,7 +9,7 @@ import { LlmService } from './llm.service'
 import { fuseRankings } from '../utils/rrf'
 import { RetrievalRepository } from '../repositories/retrieval.repository'
 import type { Candidate, RetrievalResult } from '../models/retrieval.models'
-import { buildTsQuery } from '../utils/tsquery.util'
+import { buildKeywordQuery } from '../utils/tsquery.util'
 
 const CANDIDATE_MULTIPLIER = 3
 
@@ -32,7 +32,7 @@ export class RetrievalService {
       ? await this.repository.searchVector(embedding.value[0], pool, ownerId)
       : []
     const keywordHits = needsKeyword
-      ? await this.repository.searchKeyword(buildTsQuery(question), pool, ownerId)
+      ? await this.repository.searchKeyword(buildKeywordQuery(question), pool, ownerId)
       : []
 
     const candidates = fuseRankings([vectorHits, keywordHits], topK)

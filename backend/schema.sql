@@ -28,8 +28,23 @@ CREATE TABLE IF NOT EXISTS chunks (
   page integer,
   position integer NOT NULL,
   embedding vector({{EMBEDDING_DIMENSIONS}}),
-  tsv tsvector GENERATED ALWAYS AS (to_tsvector('english', content)) STORED
+  ts_config regconfig NOT NULL DEFAULT 'english',
+  tsv tsvector
 );
+
+ALTER TABLE chunks ADD COLUMN IF NOT EXISTS ts_config regconfig NOT NULL DEFAULT 'english';
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'chunks' AND column_name = 'tsv' AND is_generated = 'ALWAYS'
+  ) THEN
+    ALTER TABLE chunks DROP COLUMN tsv;
+    ALTER TABLE chunks ADD COLUMN tsv tsvector;
+    UPDATE chunks SET tsv = to_tsvector(ts_config, content);
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS chunks_document_idx ON chunks (document_id);
 CREATE INDEX IF NOT EXISTS chunks_tsv_idx ON chunks USING gin (tsv);

@@ -472,3 +472,34 @@ Found and fixed:
 
 ## Ollama marked optional in the first-run guide (2026-12-09)
 - The collapsible "Install free local models (Ollama)" looked like a required step. The title now starts with "Optional:" and the first line says to skip it when you use OpenAI, Claude or the offline mode (en, cs, de, uk). The section stays collapsed by default. The `WelcomeDialog` test checks the new title.
+
+## Token counting (2026-12-09)
+- `utils/token-counter.ts` counts tokens with `js-tiktoken/lite` and the `o200k_base` table (loaded lazily). A `declare module` shim in `types/js-tiktoken-ranks.d.ts` is needed because the backend uses `moduleResolution: Node10`.
+- Prompts are fitted by tokens: `fitPrompt(input, MAX_PROMPT_TOKENS)` drops the oldest history first, then the last passages, and always keeps one passage. `MAX_PROMPT_TOKENS` defaults to 6000 (`.env.example`; `env-examples.spec.ts` fails if a preset misses a key).
+- When a provider reports no token counts (some Ollama and OpenAI-compatible servers), usage is estimated from the text instead of logging zero. The count is an estimate for other model families.
+
+## Keyword search in every language (2026-12-09)
+- Bug: the full-text config was hard-coded to `english` in `schema.sql` and the query, so Czech and Ukrainian keyword search matched only exact word forms. PostgreSQL ships no Czech or Ukrainian stemmer.
+- Fix: every chunk stores a `ts_config` (`english`, `german` or `simple`) detected per document (`utils/text-language.ts`: stopword hits plus Cyrillic share). `tsv` is no longer a generated column; `insertChunks` fills it with that config. For `simple` documents the query uses prefixes (`pric:*`), which approximates stemming for inflected languages.
+- Migration is automatic in `schema.sql`. Existing chunks keep the `english` config until the document is uploaded again.
+- Known weakness: prefix matching is cruder than a real stemmer, and mixed-language documents get one config.
+
+## Citation support check (2026-12-09)
+- Bug: a citation only had to map to an existing passage number, so `[2]` after a sentence the passage never said was accepted. `isSupported()` in `citation.builder.ts` now compares word stems (first 5 letters) of the citing sentence with the passage and drops the citation below an overlap floor. An answer left with no supported citation is refused.
+- The quote shown is still a verbatim sentence from the stored passage. Limit: this is lexical, not a semantic entailment check; a paraphrase with no shared words is dropped.
+
+## Golden-question evaluation (2026-12-09)
+- `tests/eval/golden-questions.ts` (17 answerable, 7 unanswerable) and `tests/retrieval-eval.spec.ts` run in every `yarn test`. Floors: recall 0.75, refusal accuracy 0.9, false refusals 0.05.
+- First run found a real problem: off-topic questions scored up to 0.09 on keyword relevance and passed the 0.05 gate (common words such as "change" or "model"). Answerable questions scored at least 0.167. `MIN_KEYWORD_SCORE` is now 0.12. The thresholds come from a small set, so re-check them when the built-in document or the golden set grows.
+- Measured recall was 0.76 for keyword search alone; four answerable questions need meaning-based search. Hybrid and vector quality is not measured in CI (it needs a real embedding model).
+
+## Dependencies and documents (2026-12-09)
+- `pdf-parse` (unmaintained) is removed. PDFs and images are read only by the parser service; without `PARSER_URL` the upload fails with a clear message. The old test that had to mock `pdf-parse` is gone.
+- Backend vitest 3 to 4.1.12 clears the dev-only critical and moderate advisories (`tinypool`, `@vitest/mocker`). Frontend: the same upgrade breaks `@testing-library/react` resolution under npm here, so it stays on vitest 3 (one moderate dev-only advisory). Bug/solution: `npm install` on this tree fails with `Cannot read properties of null (reading 'edgesOut')`; the failed run also left `node_modules` empty, restore with `npm ci`.
+- `.github/dependabot.yml` added (npm backend and frontend, uv, docker, GitHub Actions). README `OWNER` placeholders and the "not deployed" lines are gone; the review document got a reading note about the removed hosting setup.
+
+## Parser tests, end-to-end test, ingestion worker (2026-12-09)
+- Parser: 11 tests (was 6): German, Czech and Ukrainian OCR (skipped where Tesseract lacks the language pack; CI installs them), page limit, blank page.
+- `frontend/e2e/upload-ask-cite.spec.ts` plus `playwright.config.ts` and an `e2e` CI job (pgvector service, built API and frontend, fake provider). NOT run yet: it needs Docker, a browser and the built apps, so expect to fix selectors on the first CI run. `@playwright/test` is installed with `--no-save` in CI so the frontend lockfile stays untouched.
+- `INGEST_MODE=inline|separate` plus `backend/src/worker.ts` (`yarn worker`): in `separate` mode the API stops polling the queue and the worker process does the parsing and embedding. Default is `inline`. Limits: uploaded files must be reachable by both processes (same machine), and cron services (maintenance, cleanup) still run in both processes; they only delete expired rows, so this is harmless. The archive-bomb check (`MAX_UNZIPPED_BYTES`) already ran before parsing.
+

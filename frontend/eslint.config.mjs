@@ -10,7 +10,7 @@ const LOCAL_ALIASES =
 export default tseslint.config(
   { settings: { localAliases: LOCAL_ALIASES } },
   {
-    ignores: ['next-env.d.ts', '.next/**', 'coverage/**', 'storybook-static/**', 'src/generated/**'],
+    ignores: ['next-env.d.ts', '.next/**', 'coverage/**', 'storybook-static/**', 'src/generated/**', 'e2e/**', 'playwright.config.ts'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

@@ -1,6 +1,5 @@
 import { SupportedMimeType } from '../constants/enums.constants'
 
-vi.mock('pdf-parse', () => ({ default: vi.fn() }))
 vi.mock('mammoth', () => ({ default: { extractRawText: vi.fn() } }))
 
 import { PARSERS } from '../utils/document-parsers'
@@ -19,12 +18,14 @@ describe('PARSERS', () => {
     },
   )
 
-  it.each([SupportedMimeType.Png, SupportedMimeType.Jpeg, SupportedMimeType.Webp])(
-    'asks for the parser service when %s is read without it',
-    async (mime) => {
-      await expect(PARSERS[mime].parse(Buffer.from(''))).rejects.toThrow('PARSER_URL')
-    },
-  )
+  it.each([
+    SupportedMimeType.Pdf,
+    SupportedMimeType.Png,
+    SupportedMimeType.Jpeg,
+    SupportedMimeType.Webp,
+  ])('asks for the parser service when %s is read without it', async (mime) => {
+    await expect(PARSERS[mime].parse(Buffer.from(''))).rejects.toThrow('PARSER_URL')
+  })
 
   it('shares one parser between xls and xlsx', () => {
     expect(PARSERS[SupportedMimeType.Xls]).toBe(PARSERS[SupportedMimeType.Xlsx])

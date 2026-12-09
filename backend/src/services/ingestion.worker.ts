@@ -1,6 +1,10 @@
-import { Injectable } from '@nestjs/common'
+import { Inject, Injectable } from '@nestjs/common'
 import { Interval } from '@nestjs/schedule'
 
+import { APP_CONFIG } from '../config/config'
+import type { AppConfig } from '../config/env.schema'
+import { shouldPollQueue } from '../utils/ingest-role'
+import { isWorkerProcess } from '../utils/process-role'
 import { IngestJobsRepository } from '../repositories/ingest-jobs.repository'
 import { AppLogger } from './app-logger.service'
 import { IngestionPipeline } from './ingestion.pipeline'
@@ -15,11 +19,12 @@ export class IngestionWorker {
     private readonly jobs: IngestJobsRepository,
     private readonly pipeline: IngestionPipeline,
     private readonly logger: AppLogger,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   @Interval(POLL_INTERVAL_MS)
   async poll(): Promise<void> {
-    if (this.running) return
+    if (this.running || !shouldPollQueue(this.config.INGEST_MODE, isWorkerProcess())) return
     this.running = true
     try {
       for (let job = await this.jobs.claim(); job; job = await this.jobs.claim()) {

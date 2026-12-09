@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   DEFAULT_CHAT_HISTORY_TTL_HOURS,
   DEFAULT_CONTEXT_MESSAGES,
+  DEFAULT_MAX_PROMPT_TOKENS,
   HISTORY_MAX_MESSAGES,
 } from '../constants/chat.constants'
 
@@ -14,6 +15,11 @@ export enum LlmProviderName {
   OpenAi = 'openai',
   Ollama = 'ollama',
   Fake = 'fake',
+}
+
+export enum IngestMode {
+  Inline = 'inline',
+  Separate = 'separate',
 }
 
 export enum NodeEnvironment {
@@ -41,6 +47,7 @@ export const EnvSchema = z
     LLM_BASE_URL: z.string().default(''),
     OLLAMA_BASE_URL: z.string().default(''),
     PARSER_URL: z.string().default(''),
+    INGEST_MODE: z.enum(IngestMode).default(IngestMode.Inline),
     LLM_CHAT_MODEL: z.string().min(1),
     LLM_EMBEDDING_MODEL: z.string().min(1),
     LLM_EMBEDDING_DIMENSIONS: z.coerce.number().int().positive(),
@@ -60,6 +67,7 @@ export const EnvSchema = z
     CHUNK_SIZE: z.coerce.number().int().positive(),
     CHUNK_OVERLAP: z.coerce.number().int().nonnegative(),
     RETRIEVAL_TOP_K: z.coerce.number().int().positive(),
+    MAX_PROMPT_TOKENS: z.coerce.number().int().positive().default(DEFAULT_MAX_PROMPT_TOKENS),
     CHAT_HISTORY_TTL_HOURS: z.coerce.number().positive().default(DEFAULT_CHAT_HISTORY_TTL_HOURS),
     CONTEXT_MESSAGES: z.coerce
       .number()

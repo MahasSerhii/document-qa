@@ -8,11 +8,26 @@ const WORD = /[\p{L}\p{N}]{4,}/gu
 const MAX_QUOTE_LENGTH = 300
 const MIN_SHARED_WORDS = 3
 const FALLBACK_SOURCES = 3
+const STEM_LENGTH = 5
+const MIN_SUPPORT_SHARE = 0.25
+const SHORT_SENTENCE_WORDS = 5
+const MARKER_TEXT = /\[\d+\]/g
 
 const wordsOf = (text: string): Set<string> => new Set(text.toLowerCase().match(WORD) ?? [])
 
 const overlap = (left: Set<string>, right: Set<string>): number =>
   [...left].filter((word) => right.has(word)).length
+
+const stemsOf = (text: string): Set<string> =>
+  new Set((text.toLowerCase().match(WORD) ?? []).map((word) => word.slice(0, STEM_LENGTH)))
+
+export const isSupported = (answerSentence: string, passage: string): boolean => {
+  const claim = stemsOf(answerSentence.replace(MARKER_TEXT, ' '))
+  if (claim.size === 0) return true
+  const shared = overlap(claim, stemsOf(passage))
+  const needed = claim.size < SHORT_SENTENCE_WORDS ? 1 : 2
+  return shared >= needed && shared / claim.size >= MIN_SUPPORT_SHARE
+}
 
 const sentenceAround = (answer: string, marker: string): string =>
   answer.split(SENTENCE_SPLIT).find((sentence) => sentence.includes(marker)) ?? answer
@@ -66,7 +81,10 @@ export const buildCitations = (answer: string, candidates: Candidate[]): Citatio
     .map((index) => {
       const candidate = candidates[index - 1]
       if (!candidate) return null
-      return toCitation(index, candidate, sentenceAround(answer, `[${index}]`))
+      const sentence = sentenceAround(answer, `[${index}]`)
+      return isSupported(sentence, candidate.content)
+        ? toCitation(index, candidate, sentence)
+        : null
     })
     .filter((citation): citation is Citation => citation !== null)
 }

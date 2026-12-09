@@ -6,6 +6,7 @@ import type { ChatPrompt } from '../models/llm.models'
 import type { Candidate } from '../models/retrieval.models'
 
 import { languageRule } from './answer-language'
+import { countPromptTokens } from './token-counter'
 
 export const NOT_FOUND_SENTINEL = 'NOT_FOUND'
 const FOLLOW_UP_MAX_LENGTH = 40
@@ -70,5 +71,26 @@ export const buildPrompt = ({
   return {
     system: systemPrompt(language),
     user: `${conversation(history, maskText)}Passages:\n${passages.join('\n\n')}\n\nQuestion: ${maskText(question)}`,
+  }
+}
+
+export interface FittedPrompt {
+  prompt: ChatPrompt
+  tokens: number
+  passagesUsed: number
+  historyUsed: number
+}
+
+export const fitPrompt = (input: PromptInput, maxTokens: number): FittedPrompt => {
+  let candidates = input.candidates
+  let history = input.history ?? []
+  for (;;) {
+    const prompt = buildPrompt({ ...input, candidates, history })
+    const tokens = countPromptTokens(prompt)
+    const result = { prompt, tokens, passagesUsed: candidates.length, historyUsed: history.length }
+    if (tokens <= maxTokens) return result
+    if (history.length > 0) history = history.slice(1)
+    else if (candidates.length > 1) candidates = candidates.slice(0, -1)
+    else return result
   }
 }

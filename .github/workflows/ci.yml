@@ -64,3 +64,34 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f parser/Dockerfile -t document-qa-parser .
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: qa-fake-password
+          POSTGRES_DB: document_qa
+        ports: ['54329:5432']
+        options: >-
+          --health-cmd "pg_isready -U qa" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cp .env.example .env
+      - run: yarn --cwd backend install --frozen-lockfile
+      - run: yarn --cwd backend db:setup
+      - run: yarn --cwd backend build
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build
+      - run: npm --prefix frontend install --no-save @playwright/test@1.49.1
+      - run: npx --prefix frontend playwright install --with-deps chromium
+      - run: |
+          node --env-file=.env backend/dist/main.js &
+          npm --prefix frontend run start &
+          npx --yes wait-on http://127.0.0.1:4000/api/health http://127.0.0.1:3000 --timeout 120000
+      - run: npm --prefix frontend run e2e
+        env: { E2E_SERVERS_RUNNING: '1' }

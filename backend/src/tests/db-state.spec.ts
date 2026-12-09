@@ -1,6 +1,8 @@
 import type { PGlite } from '@electric-sql/pglite'
 
 import { DocumentSourceType } from '../constants/api.enums'
+import { IngestMode } from '../config/env.schema'
+import type { AppConfig } from '../config/env.schema'
 import { IngestJobKind } from '../models/documents.models'
 import type { IngestJob } from '../models/documents.models'
 import { DocumentsRepository } from '../repositories/documents.repository'
@@ -76,7 +78,9 @@ describe('ingestion queue in SQL', () => {
       },
     } as unknown as IngestionPipeline
     const logger = { error: vi.fn() } as unknown as AppLogger
-    await new IngestionWorker(jobs, pipeline, logger).poll()
+    await new IngestionWorker(jobs, pipeline, logger, {
+      INGEST_MODE: IngestMode.Inline,
+    } as AppConfig).poll()
     expect(seen).toEqual([a.documentId, b.documentId])
     expect(logger.error).toHaveBeenCalledTimes(1)
   })
