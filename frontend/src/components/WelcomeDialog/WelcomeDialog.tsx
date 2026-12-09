@@ -1,8 +1,6 @@
 'use client'
 
-import { useState } from 'react'
-
-import { Button, ButtonVariant, Checkbox, Modal, ModalSize, STACK, TEXT_BODY } from '@design-system'
+import { Button, ButtonVariant, Modal, ModalSize, STACK, TEXT_BODY } from '@design-system'
 
 import { useI18n } from '@contexts/I18nContext'
 import {
@@ -18,14 +16,13 @@ import { OllamaGuide } from './OllamaGuide'
 
 export type WelcomeDialogProps = {
   open: boolean
-  onClose: (dontShowAgain: boolean) => void
+  onClose: () => void
   onConfigure: () => void
 }
 
 export const WelcomeDialog = ({ open, onClose, onConfigure }: WelcomeDialogProps) => {
   const { t } = useI18n()
-  const [dontShowAgain, setDontShowAgain] = useState(false)
-  const close = () => onClose(dontShowAgain)
+  const close = onClose
   const configure = () => {
     close()
     onConfigure()
@@ -55,9 +52,6 @@ export const WelcomeDialog = ({ open, onClose, onConfigure }: WelcomeDialogProps
         </ol>
         <OllamaGuide />
         <div className={WELCOME_FOOTER}>
-          <Checkbox checked={dontShowAgain} onCheckedChange={setDontShowAgain}>
-            {t('welcome.skip')}
-          </Checkbox>
           <div className="flex gap-2">
             <Button variant={ButtonVariant.Outline} onClick={configure}>
               {t('welcome.models')}

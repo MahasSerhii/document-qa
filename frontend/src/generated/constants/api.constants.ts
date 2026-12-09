@@ -17,5 +17,6 @@ export const API_ROUTES = {
   voiceTranscribe: '/api/voice/transcribe',
   models: '/api/models',
   modelsList: '/api/models/list',
+  usage: '/api/usage',
   health: '/api/health',
 } as const

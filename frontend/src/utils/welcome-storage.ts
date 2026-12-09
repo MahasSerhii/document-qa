@@ -1,10 +1,8 @@
-import { WELCOME_STORAGE_KEY } from '@constants/app.constants'
+import { LEGACY_WELCOME_KEY, WELCOME_SEEN_KEY } from '@constants/app.constants'
 import { orElse } from '@utils/safe-storage'
 
-const DISMISSED = 'true'
-
-export const readWelcomeDismissed = (): boolean =>
-  orElse(false, () => window.localStorage.getItem(WELCOME_STORAGE_KEY) === DISMISSED)
-
-export const writeWelcomeDismissed = (): void =>
-  orElse(undefined, () => window.localStorage.setItem(WELCOME_STORAGE_KEY, DISMISSED))
+export const clearWelcomeFlags = (): void =>
+  orElse(undefined, () => {
+    window.localStorage.removeItem(LEGACY_WELCOME_KEY)
+    window.sessionStorage.removeItem(WELCOME_SEEN_KEY)
+  })

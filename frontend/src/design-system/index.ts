@@ -1,5 +1,6 @@
 export * from './Alert/Alert'
 export * from './Badge/Badge'
+export * from './BarChart/BarChart'
 export * from './Button/Button'
 export * from './Button/Button.styles'
 export * from './Button/Button.types'

@@ -1,38 +1,28 @@
 import { act, renderHook } from '@testing-library/react'
 
-import { WELCOME_STORAGE_KEY } from '@constants/app.constants'
+import { LEGACY_WELCOME_KEY } from '@constants/app.constants'
 
 import { useWelcome } from '@hooks/useWelcome'
 
 describe('useWelcome', () => {
   beforeEach(() => window.localStorage.clear())
 
-  it('opens on the first visit', () => {
+  it('stays closed until the header button asks for it', () => {
     const { result } = renderHook(() => useWelcome())
-    expect(result.current.isOpen).toBe(true)
+    expect(result.current.isOpen).toBe(false)
   })
 
-  it('stays closed once the visitor chose not to see it again', () => {
-    const first = renderHook(() => useWelcome())
-    act(() => first.result.current.close(true))
-    expect(window.localStorage.getItem(WELCOME_STORAGE_KEY)).toBe('true')
-    first.unmount()
-    const second = renderHook(() => useWelcome())
-    expect(second.result.current.isOpen).toBe(false)
-  })
-
-  it('comes back on the next visit when it was only closed', () => {
-    const first = renderHook(() => useWelcome())
-    act(() => first.result.current.close(false))
-    expect(first.result.current.isOpen).toBe(false)
-    first.unmount()
-    expect(renderHook(() => useWelcome()).result.current.isOpen).toBe(true)
-  })
-
-  it('can be reopened from the header after it was dismissed for good', () => {
+  it('opens and closes on request', () => {
     const { result } = renderHook(() => useWelcome())
-    act(() => result.current.close(true))
     act(() => result.current.open())
     expect(result.current.isOpen).toBe(true)
+    act(() => result.current.close())
+    expect(result.current.isOpen).toBe(false)
+  })
+
+  it('deletes the old stored choice', () => {
+    window.localStorage.setItem(LEGACY_WELCOME_KEY, 'true')
+    renderHook(() => useWelcome())
+    expect(window.localStorage.getItem(LEGACY_WELCOME_KEY)).toBeNull()
   })
 })

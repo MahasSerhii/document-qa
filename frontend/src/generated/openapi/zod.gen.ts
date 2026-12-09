@@ -174,6 +174,47 @@ export const zModelList = z.object({
     models: z.array(z.string())
 });
 
+export const zUsageTotals = z.object({
+    calls: z.int().gte(0).lte(9007199254740991),
+    tokensIn: z.int().gte(0).lte(9007199254740991),
+    tokensOut: z.int().gte(0).lte(9007199254740991),
+    costUsd: z.number().gte(0)
+});
+
+export const zUsageByKind = z.object({
+    calls: z.int().gte(0).lte(9007199254740991),
+    tokensIn: z.int().gte(0).lte(9007199254740991),
+    tokensOut: z.int().gte(0).lte(9007199254740991),
+    costUsd: z.number().gte(0),
+    kind: z.string()
+});
+
+export const zUsageByModel = z.object({
+    calls: z.int().gte(0).lte(9007199254740991),
+    tokensIn: z.int().gte(0).lte(9007199254740991),
+    tokensOut: z.int().gte(0).lte(9007199254740991),
+    costUsd: z.number().gte(0),
+    kind: z.string(),
+    model: z.string()
+});
+
+export const zUsageDay = z.object({
+    calls: z.int().gte(0).lte(9007199254740991),
+    tokensIn: z.int().gte(0).lte(9007199254740991),
+    tokensOut: z.int().gte(0).lte(9007199254740991),
+    costUsd: z.number().gte(0),
+    day: z.string()
+});
+
+export const zUsageSummary = z.object({
+    today: zUsageTotals,
+    month: zUsageTotals,
+    monthByKind: z.array(zUsageByKind),
+    monthByModel: z.array(zUsageByModel),
+    daily: z.array(zUsageDay),
+    monthlyBudgetUsd: z.number().gte(0)
+});
+
 export const zTranscribeResponse = z.object({
     text: z.string()
 });
@@ -198,6 +239,11 @@ export const zModelsControllerListBody = z.object({
  * Success
  */
 export const zModelsControllerListResponse = zModelList;
+
+/**
+ * Success
+ */
+export const zUsageControllerSummaryResponse = zUsageSummary;
 
 export const zDocumentsControllerListHeaders = z.object({
     'x-session-id': z.string()

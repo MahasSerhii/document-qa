@@ -25,3 +25,18 @@ describe('Modal', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('Modal layout', () => {
+  it('keeps the title and close button outside the scrolling body', () => {
+    render(
+      <Modal open title="Title" closeLabel="Close" onClose={vi.fn()}>
+        <p>content</p>
+      </Modal>,
+    )
+    const body = screen.getByText('content').parentElement
+    expect(body).toHaveClass('overflow-y-auto')
+    expect(body?.contains(screen.getByRole('heading', { name: 'Title' }))).toBe(false)
+    expect(body?.contains(screen.getByRole('button', { name: 'Close' }))).toBe(false)
+    expect(screen.getByRole('dialog')).toHaveClass('overflow-hidden')
+  })
+})

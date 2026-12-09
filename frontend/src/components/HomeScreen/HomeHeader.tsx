@@ -1,11 +1,14 @@
 'use client'
 
+import { useCallback, useState } from 'react'
+
 import {
   Button,
   ButtonLink,
   ButtonSize,
   ButtonVariant,
   CalendarIcon,
+  ChartIcon,
   InfoIcon,
   ROW,
   ROW_BETWEEN_WRAP,
@@ -13,6 +16,7 @@ import {
   TEXT_PAGE_TITLE,
 } from '@design-system'
 
+import { UsageDialog } from '@components/UsageDialog/UsageDialog'
 import { LanguageSwitch } from '@components/LanguageSwitch/LanguageSwitch'
 import { BOOK_MEETING_URL } from '@constants/app.constants'
 import { useI18n } from '@contexts/I18nContext'
@@ -23,6 +27,9 @@ export type HomeHeaderProps = {
 
 export const HomeHeader = ({ onOpenGuide }: HomeHeaderProps) => {
   const { t } = useI18n()
+  const [isUsageOpen, setIsUsageOpen] = useState(false)
+  const openUsage = useCallback(() => setIsUsageOpen(true), [])
+  const closeUsage = useCallback(() => setIsUsageOpen(false), [])
   return (
     <header className={ROW_BETWEEN_WRAP}>
       <div>
@@ -43,7 +50,12 @@ export const HomeHeader = ({ onOpenGuide }: HomeHeaderProps) => {
           <InfoIcon className="size-4" />
           {t('header.guide')}
         </Button>
+        <Button variant={ButtonVariant.Outline} size={ButtonSize.Sm} onClick={openUsage}>
+          <ChartIcon className="size-4" />
+          {t('usage.link')}
+        </Button>
         <LanguageSwitch />
+        <UsageDialog open={isUsageOpen} onClose={closeUsage} />
       </div>
     </header>
   )
