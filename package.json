@@ -1,0 +1,23 @@
+{
+  "name": "document-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Document Q&A (RAG) with hybrid retrieval, streamed cited answers, refusal and cost tracking.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "install:all": "yarn --cwd backend install && npm --prefix frontend install",
+    "build": "yarn --cwd backend build && npm --prefix frontend run build",
+    "lint": "yarn --cwd backend lint && npm --prefix frontend run lint",
+    "format": "yarn --cwd backend format && npm --prefix frontend run format",
+    "typecheck": "yarn --cwd backend typecheck && npm --prefix frontend run typecheck",
+    "test": "yarn --cwd backend test && npm --prefix frontend test",
+    "env:use": "node scripts/use-env.mjs",
+    "generate:types": "yarn --cwd backend openapi && npm --prefix frontend run generate:types && node scripts/copy-contract.mjs",
+    "check:fe": "cd frontend && node ../../../code-review/check.mjs --profile=fe --src=./src --exclude=generated/",
+    "check:be": "cd backend && node ../../../code-review/check.mjs --profile=be --src=./src",
+    "check:py": "node ../../code-review/check.mjs --profile=py --src=./parser"
+  }
+}

@@ -1,0 +1,61 @@
+import io
+from http import HTTPStatus
+
+import pymupdf
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image, ImageDraw, ImageFont
+
+from main import app
+
+client = TestClient(app)
+
+
+def text_pdf(*pages: str) -> bytes:
+    document = pymupdf.open()
+    for text in pages:
+        document.new_page().insert_text((72, 72), text)
+    return document.tobytes()
+
+
+def picture(text: str, kind: str) -> bytes:
+    image = Image.new("RGB", (900, 200), "white")
+    ImageDraw.Draw(image).text((30, 60), text, fill="black", font=ImageFont.load_default(size=64))
+    buffer = io.BytesIO()
+    image.save(buffer, kind)
+    return buffer.getvalue()
+
+
+def post(name: str, data: bytes):
+    return client.post("/parse", files={"file": (name, data)})
+
+
+def test_health():
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_reads_text_pdf_page_by_page():
+    body = post(
+        "a.pdf", text_pdf("First page has enough words", "Second page also has words")
+    ).json()
+    assert [page["page"] for page in body["pages"]] == [1, 2]
+    assert "Second page" in body["pages"][1]["text"]
+
+
+@pytest.mark.parametrize(("kind", "name"), [("PNG", "scan.png"), ("JPEG", "scan.jpg")])
+def test_reads_text_from_images_with_ocr(kind, name):
+    body = post(name, picture("INVOICE 2024 TOTAL", kind)).json()
+    assert "INVOICE" in body["pages"][0]["text"].upper()
+
+
+def test_reads_a_scanned_pdf_with_ocr():
+    scanned = pymupdf.open()
+    page = scanned.new_page()
+    page.insert_image(page.rect, stream=picture("SCANNED CONTRACT", "PNG"))
+    body = post("scan.pdf", scanned.tobytes()).json()
+    assert "SCANNED" in body["pages"][0]["text"].upper()
+
+
+def test_rejects_unknown_type_and_broken_file():
+    assert post("a.exe", b"MZ").status_code == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
+    assert post("a.pdf", b"not a pdf").status_code == HTTPStatus.UNPROCESSABLE_ENTITY

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - project: backend
+            manager: yarn
+          - project: frontend
+            manager: npm
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: ${{ matrix.manager }}
+          cache-dependency-path: ${{ matrix.project }}/${{ matrix.manager == 'yarn' && 'yarn.lock' || 'package-lock.json' }}
+      - run: ${{ matrix.manager == 'yarn' && 'yarn install --frozen-lockfile' || 'npm ci' }}
+      - run: ${{ matrix.manager == 'yarn' && 'yarn audit --groups dependencies --level high' || 'npm audit --omit=dev --audit-level=high' }}
+      - run: ${{ matrix.manager }} run lint
+      - run: ${{ matrix.manager }} run typecheck
+      - run: ${{ matrix.manager }} test
+
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: yarn --cwd backend install --frozen-lockfile && npm --prefix frontend ci
+      - run: npm run generate:types && git diff --exit-code frontend/src/generated
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env: { GITHUB_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+
+  parser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get update && sudo apt-get install -y tesseract-ocr tesseract-ocr-eng tesseract-ocr-ukr tesseract-ocr-ces tesseract-ocr-deu
+      - run: uv sync --frozen
+      - run: uv run ruff check parser && uv run ruff format --check parser && uv run mypy parser/main.py && uv run pytest -q
+
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f parser/Dockerfile -t document-qa-parser .
