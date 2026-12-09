@@ -1,0 +1,35 @@
+[project]
+name = "document-qa-parser"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.115.*",
+  "uvicorn[standard]==0.34.*",
+  "python-multipart==0.0.*",
+  "pymupdf==1.26.*",
+]
+
+[dependency-groups]
+dev = ["pytest==8.*", "httpx==0.28.*", "pillow==11.*", "ruff==0.9.*", "mypy==1.14.*"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["parser"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "C90", "FAST", "PT", "PLR2004"]
+
+[tool.mypy]
+strict = true
+disallow_untyped_calls = false
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["parser"]
+pythonpath = ["parser"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[[tool.mypy.overrides]]
+module = "pymupdf"
+ignore_missing_imports = true

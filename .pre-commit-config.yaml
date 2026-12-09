@@ -1,0 +1,23 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.9.0
+    hooks:
+      - id: ruff
+        args: [--fix]
+        files: ^parser/
+      - id: ruff-format
+        files: ^parser/
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.14.0
+    hooks:
+      - id: mypy
+        files: ^parser/main\.py$
+        additional_dependencies: [fastapi, pydantic, pymupdf]
+  - repo: local
+    hooks:
+      - id: parser-tests
+        name: parser tests
+        entry: python -m pytest -q
+        language: system
+        pass_filenames: false
+        files: ^parser/
