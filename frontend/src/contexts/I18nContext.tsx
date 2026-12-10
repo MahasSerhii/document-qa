@@ -14,6 +14,7 @@ import { createTranslator, type Translator } from '@locales'
 import { Locale } from '@generated/constants/api.enums'
 
 import { LOCALE_STORAGE_KEY } from '@constants/app.constants'
+import { detectBrowserLocale, readBrowserLanguages } from '@utils/browser-locale'
 
 interface I18nValue {
   locale: Locale
@@ -45,9 +46,13 @@ export const I18nProvider = ({
   const [locale, setLocaleState] = useState<Locale>(initialLocale)
 
   useEffect(() => {
-    const stored = readStoredLocale()
-    if (stored) setLocaleState(stored)
+    const initial = readStoredLocale() ?? detectBrowserLocale(readBrowserLanguages())
+    if (initial) setLocaleState(initial)
   }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
 
   const setLocale = useCallback((next: Locale) => {
     setLocaleState(next)

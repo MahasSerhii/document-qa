@@ -135,6 +135,9 @@ Run from the project root unless a folder is named. Backend uses yarn 1, fronten
 - Swagger is always on locally at `/api/docs`.
 
 ## Changelog (latest first)
+- 2026-12-10: filled ADR 0004 (layout and UI rules); full playbook for similar projects in `../playbook/` (requirements, structure, mistakes, evaluation, API and config, UI).
+- 2026-12-10: language handling. `<html lang>` stayed `en` after switching language and the first visit ignored the browser language. `I18nProvider` now sets `document.documentElement.lang` on every change and, without a stored choice, uses the first supported language of `navigator.languages` (`utils/browser-locale.ts`). A detected language is not stored, only the user's choice is. Tests: `browser-locale.test.ts`, `I18nContext.test.tsx`. Not seen before in this guide.
+- 2026-12-10: score gap check. `yarn eval:real` now also prints the highest unanswerable score, the lowest answerable score, the margin and the middle of the gap, and warns when `MIN_RETRIEVAL_SCORE` does not separate them. Reason: the 0.40 threshold sits next to the highest off-topic score (0.40) and the lowest real one (0.41), and the gate is `>=`. Not yet re-run on real models; run it after any model change and move the threshold to the middle of the gap if the margin is thin.
 
 - 2026-12-09: header matches the portfolio site: language pill with globe, code and chevron and a dropdown menu (`DropdownMenu` in the design system, `LOCALE_NAMES`), 38px small buttons, 1360px container and 28px gaps. Docs (README, guide, About) rewritten as current state.
 - 2026-12-09: `npm run verify`, `verify:be`, `verify:fe` (install and check in one command).

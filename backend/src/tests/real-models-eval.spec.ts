@@ -105,6 +105,25 @@ const judgeRetrieval = async (mode: RetrievalMode): Promise<Judged[]> => {
   return results
 }
 
+const printScoreGap = (scored: ScoredQuestion[]): void => {
+  const unanswerable = scored.filter((item) => !item.answerable).map((item) => item.vector)
+  const answerable = scored.filter((item) => item.answerable).map((item) => item.vector)
+  const highestOffTopic = Math.max(...unanswerable)
+  const lowestReal = Math.min(...answerable)
+  const margin = lowestReal - highestOffTopic
+  const middle = (highestOffTopic + lowestReal) / 2
+  print(
+    `\nhighest unanswerable ${highestOffTopic.toFixed(SCORE_DECIMALS)}, lowest answerable ${lowestReal.toFixed(SCORE_DECIMALS)}, margin ${margin.toFixed(SCORE_DECIMALS)}, middle of the gap ${middle.toFixed(SCORE_DECIMALS)}`,
+  )
+  const inside =
+    config.MIN_RETRIEVAL_SCORE > highestOffTopic && config.MIN_RETRIEVAL_SCORE <= lowestReal
+  print(
+    inside
+      ? `MIN_RETRIEVAL_SCORE ${config.MIN_RETRIEVAL_SCORE} separates all ${scored.length} questions`
+      : `WARNING: MIN_RETRIEVAL_SCORE ${config.MIN_RETRIEVAL_SCORE} does not separate the questions; set it between ${highestOffTopic.toFixed(SCORE_DECIMALS)} and ${lowestReal.toFixed(SCORE_DECIMALS)}`,
+  )
+}
+
 describe(`retrieval with ${config.LLM_PROVIDER} embeddings (${config.LLM_EMBEDDING_MODEL})`, () => {
   it('reports recall, refusals and false refusals per mode', async () => {
     print('\nmode      recall  refusal  false refusals')
@@ -151,6 +170,7 @@ describe(`retrieval with ${config.LLM_PROVIDER} embeddings (${config.LLM_EMBEDDI
         `\nhighest threshold with at most ${percent(MAX_FALSE_REFUSAL)} false refusals: ${best.toFixed(2)} (refuses ${percent(row.refusal)} of unanswerable)`,
       )
     }
+    printScoreGap(scored)
     expect(scored.length).toBeGreaterThan(0)
   })
 })
